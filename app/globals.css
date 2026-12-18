@@ -3669,3 +3669,73 @@ body {
 /* ============================================================
    DASHBOARD (noindex via robots.txt)
    ============================================================ */
+
+.nav__notice-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.notice-stack {
+  position: fixed;
+  inset: 72px 16px auto auto;
+  width: min(360px, calc(100vw - 32px));
+  z-index: 100;
+  display: grid;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.notice-toast {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  background: var(--bg-elevated);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 24px #0004;
+  pointer-events: auto;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+  animation: notice-slide-in 220ms ease-out both, notice-slide-out 250ms ease-in 3s forwards;
+}
+
+.notice-toast span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+@keyframes notice-slide-in {
+  from { transform: translateX(calc(100% + 16px)); opacity: 0; }
+}
+
+@keyframes notice-slide-out {
+  to { transform: translateX(calc(100% + 16px)); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice-toast { animation: none; }
+}
+
+.notice-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+}
+
+.notice-list li {
+  border: 1px solid var(--border);
+  padding: 20px;
+  scroll-margin-top: 80px;
+  overflow-wrap: anywhere;
+}
+
+.notice-list p { white-space: pre-wrap; }

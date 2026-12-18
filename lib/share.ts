@@ -1,4 +1,5 @@
 export const sections = {
+  notifications: ["Notifications", "Post announcements, availability and social updates", "Updates"],
   home: ["Dev Borah", "Software developer in Assam, India", "Portfolio"],
   about: ["About Dev Borah", "My background, interests and work", "Profile"],
   gallery: ["Gallery", "Photography, diagrams and experiments", "Visual work"],

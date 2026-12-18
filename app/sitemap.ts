@@ -16,7 +16,7 @@ function modified(value: string) {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [
     { url: site + "/", images: ["https://ipfhkjeedqyo2rxr.public.blob.vercel-storage.com/me.jpg"] },
-    ...["repos", "xeh", "gallery", "writings", "license", "licensepublic"]
+    ...["repos", "xeh", "gallery", "writings", "license", "licensepublic", "notifications"]
       .map((path) => ({ url: site + "/" + path })),
   ];
 

@@ -24,9 +24,14 @@ const posts = ['first-note', 'second-note'].map(slug => ({
   published: true, tags: [], content: 'Example post.',
 }));
 
+const notifications = [
+  { id: 'new-post', name: 'New post', description: 'Read the latest update.', active: true },
+  { id: 'inactive', name: 'Inactive test notice', description: 'Hidden.', active: false },
+];
+
 const fixture = createServer((req, res) => {
   res.setHeader('Content-Type', 'application/json');
-  res.end(JSON.stringify(req.url === '/gallery.json' ? { images } : { posts }));
+  res.end(JSON.stringify(req.url === '/gallery.json' ? { images } : req.url === '/notifications.json' ? { notifications } : { posts }));
 });
 let next;
 
@@ -173,4 +178,16 @@ test('same-title articles get distinct previews and unknown pages cannot render 
   }
   assert.equal(hashes.size, 2);
   assert.equal((await fetch(site + '/share/writings/missing')).status, 404);
+});
+
+
+test('active notifications appear in the archive and the public feed', async () => {
+  const html = await page('/notifications');
+  assert.match(html, /href="\/notifications" aria-label="Notifications"/);
+  assert.match(html, /id="new-post"/);
+  assert.doesNotMatch(html, /Inactive test notice/);
+  const response = await fetch(site + '/api/notifications');
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.deepEqual(data.notifications.map(notice => notice.id), ['new-post']);
 });

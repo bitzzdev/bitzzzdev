@@ -175,3 +175,11 @@ For contract inquiries, open-source collaboration, or consulting:
 Each public page gets its own 1200 × 630 Open Graph and X card. Repository tabs and gallery filters share their canonical page’s card.
 
 GitHub Actions renders the cards for the pages in the sitemap and the About page. It checks the metadata, PNG dimensions and uniqueness, then uploads the images and `manifest.json` as the `link-previews-<commit>` artifact. To generate the same artifact locally, set `DNS_ENV=preview` and `DNS_DEPLOYMENT_URL=https://devdns.vercel.app`, then run `npm run build` followed by `npm run previews`.
+
+### Notifications
+
+Manage announcements in `public/notifications/` in the [DNS repository](https://github.com/bitzzzdev/dns).
+The portfolio reads `notifications.json` from `DNS_DEPLOYMENT_URL` and refreshes its
+cached feed every minute. The notification bell opens `/notifications`, where all
+active announcements remain readable. New announcements appear in batches of three
+and their filename IDs are remembered in the visitor’s browser after display.

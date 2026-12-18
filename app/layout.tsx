@@ -1,3 +1,4 @@
+import NotificationToasts from "@/components/NotificationToasts";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata } from "next";
@@ -116,6 +117,7 @@ export default function RootLayout({
       </head>
       <body>
         {children}
+        <NotificationToasts />
         <Analytics />
         <SpeedInsights />
       </body>
