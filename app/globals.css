@@ -3691,6 +3691,8 @@ body {
 }
 
 .notice-toast {
+  --notice-visible-time: 3s;
+  position: relative;
   display: grid;
   gap: 6px;
   padding: 14px 16px;
@@ -3701,7 +3703,23 @@ body {
   pointer-events: auto;
   overflow-wrap: anywhere;
   text-decoration: none;
-  animation: notice-slide-in 220ms ease-out both, notice-slide-out 250ms ease-in 3s forwards;
+  animation: notice-slide-in 220ms ease-out both, notice-slide-out 250ms ease-in var(--notice-visible-time) forwards;
+}
+
+.notice-toast::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: currentColor;
+  opacity: 0.7;
+  transform-origin: left center;
+  animation: notice-countdown var(--notice-visible-time) linear forwards;
+  pointer-events: none;
+}
+
+@keyframes notice-countdown {
+  to { transform: scaleX(0); }
 }
 
 .notice-toast span {
@@ -3721,6 +3739,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .notice-toast { animation: none; }
+  .notice-toast::after { animation-timing-function: steps(3, end); }
 }
 
 .notice-list {
