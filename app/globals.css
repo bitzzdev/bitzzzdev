@@ -3671,6 +3671,7 @@ body {
    ============================================================ */
 
 .nav__notice-btn {
+  position: relative;
   display: inline-grid;
   place-items: center;
   width: 32px;
@@ -3678,6 +3679,17 @@ body {
   flex: 0 0 32px;
   border: 1px solid var(--border);
   color: var(--text);
+}
+
+.nav__notice-dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ef4444;
+  pointer-events: none;
 }
 
 .notice-stack {

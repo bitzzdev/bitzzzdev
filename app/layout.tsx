@@ -116,8 +116,7 @@ export default function RootLayout({
         />
       </head>
       <body>
-        {children}
-        <NotificationToasts />
+        <NotificationToasts>{children}</NotificationToasts>
         <Analytics />
         <SpeedInsights />
       </body>
