@@ -14,12 +14,19 @@ function publicLink(value: unknown) {
 
 export async function getNotifications(): Promise<Notice[] | null> {
   const source = process.env.DNS_DEPLOYMENT_URL;
-  if (!source) return [];
+  const preview = process.env.VERCEL_ENV === "preview" || process.env.NODE_ENV === "development";
+  const options = { next: { revalidate: 60 }, signal: AbortSignal.timeout(5000) };
   try {
-    const response = await fetch(new URL("notifications.json", source.replace(/\/$/, "") + "/"), {
-      next: { revalidate: 60 },
-      signal: AbortSignal.timeout(5000),
-    });
+    let response = source
+      ? await fetch(new URL("notifications.json", source.replace(/\/$/, "") + "/"), options)
+      : undefined;
+    if (preview && (!response || response.status === 404)) {
+      response = await fetch(
+        "https://raw.githubusercontent.com/bitzzzdev/dns/dev/notifications.json",
+        { ...options, signal: AbortSignal.timeout(5000) },
+      );
+    }
+    if (!response) return [];
     if (response.status === 404) return [];
     if (!response.ok) return null;
     const payload = await response.json();
