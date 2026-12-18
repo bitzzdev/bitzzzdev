@@ -183,7 +183,7 @@ test('same-title articles get distinct previews and unknown pages cannot render 
 
 test('active notifications appear in the archive and the public feed', async () => {
   const html = await page('/notifications');
-  assert.match(html, /href="\/notifications" aria-label="Notifications"/);
+  assert.match(html, /aria-label="Notifications"[^>]*href="\/notifications"/);
   assert.match(html, /id="new-post"/);
   assert.doesNotMatch(html, /Inactive test notice/);
   const response = await fetch(site + '/api/notifications');
