@@ -1,0 +1,13 @@
+{
+  "notifications": [
+    {
+      "name": "I’ve moved my GitHub projects to an organization",
+      "description": "My GitHub projects now live under the bitzzdev organization. Follow github.com/bitzzdev for new repositories and project updates.",
+      "active": true,
+      "date": "2026-12-18",
+      "expiresOn": "2027-06-18",
+      "url": "https://github.com/bitzzdev/",
+      "id": "2026-12-18-github-organization"
+    }
+  ]
+}
