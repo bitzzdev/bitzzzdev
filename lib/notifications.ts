@@ -1,3 +1,5 @@
+import { headers } from "next/headers";
+
 export interface Notice {
   id: string;
   name: string;
@@ -13,14 +15,17 @@ function publicLink(value: unknown) {
 }
 
 export async function getNotifications(): Promise<Notice[] | null> {
+  // The public development alias follows GitHub dev, independently of DNS production.
+  const host = (await headers()).get("host")?.split(":")[0];
+  const stagingAlias = host === "bitzzzdev.vercel.app";
   const source = process.env.DNS_DEPLOYMENT_URL;
   const preview = process.env.VERCEL_ENV === "preview" || process.env.NODE_ENV === "development";
   const options = { next: { revalidate: 60 }, signal: AbortSignal.timeout(5000) };
   try {
-    let response = source
+    let response = source && !stagingAlias
       ? await fetch(new URL("notifications.json", source.replace(/\/$/, "") + "/"), options)
       : undefined;
-    if (preview && (!response || response.status === 404)) {
+    if ((preview || stagingAlias) && (!response || response.status === 404)) {
       response = await fetch(
         "https://raw.githubusercontent.com/bitzzzdev/dns/dev/notifications.json",
         { ...options, signal: AbortSignal.timeout(5000) },
