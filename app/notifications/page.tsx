@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { shareImage } from "@/lib/share";
@@ -17,6 +18,7 @@ export const metadata: Metadata = {
 };
 
 export default async function NotificationsPage() {
+  await connection();
   const notices = await getNotifications();
   return (
     <>
@@ -35,6 +37,7 @@ export default async function NotificationsPage() {
                   {notice.date && <time dateTime={notice.date}>{notice.date}</time>}
                   <h2>{notice.name}</h2>
                   <p>{notice.description}</p>
+                  {notice.url && <a href={notice.url}>{new URL(notice.url).hostname + new URL(notice.url).pathname}</a>}
                 </li>
               ))}
             </ol>

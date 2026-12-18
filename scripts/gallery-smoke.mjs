@@ -25,6 +25,7 @@ const posts = ['first-note', 'second-note'].map(slug => ({
 }));
 
 const notifications = [
+  { id: 'expired', name: 'Expired test notice', description: 'Hidden.', active: true, expiresOn: '2000-01-01' },
   { id: 'new-post', name: 'New post', description: 'Read the latest update.', active: true },
   { id: 'inactive', name: 'Inactive test notice', description: 'Hidden.', active: false },
 ];
@@ -185,7 +186,7 @@ test('active notifications appear in the archive and the public feed', async () 
   const html = await page('/notifications');
   assert.match(html, /aria-label="Notifications"[^>]*href="\/notifications"/);
   assert.match(html, /id="new-post"/);
-  assert.doesNotMatch(html, /Inactive test notice/);
+  assert.doesNotMatch(html, /(?:Inactive|Expired) test notice/);
   const response = await fetch(site + '/api/notifications');
   assert.equal(response.status, 200);
   const data = await response.json();

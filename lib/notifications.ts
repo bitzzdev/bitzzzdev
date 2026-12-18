@@ -3,6 +3,13 @@ export interface Notice {
   name: string;
   description: string;
   date?: string;
+  url?: string;
+}
+
+function publicLink(value: unknown) {
+  if (typeof value !== "string" || !URL.canParse(value)) return undefined;
+  const url = new URL(value);
+  return url.protocol === "https:" ? url.href : undefined;
 }
 
 export async function getNotifications(): Promise<Notice[] | null> {
@@ -18,12 +25,17 @@ export async function getNotifications(): Promise<Notice[] | null> {
     const payload = await response.json();
     if (!Array.isArray(payload.notifications)) return null;
     const notices = new Map<string, Notice>();
+    const today = new Date().toISOString().slice(0, 10);
     for (const item of payload.notifications) {
       if (!item || item.active !== true || typeof item.id !== "string" ||
           !/^[\w-]{1,120}$/.test(item.id) || typeof item.name !== "string" ||
           typeof item.description !== "string" || !item.name.trim() || !item.description.trim()) continue;
+      if (item.expiresOn !== undefined &&
+          (typeof item.expiresOn !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(item.expiresOn) ||
+           item.expiresOn <= today)) continue;
       notices.set(item.id, {
         id: item.id, name: item.name, description: item.description,
+        url: publicLink(item.url),
         date: typeof item.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item.date) ? item.date : undefined,
       });
     }
