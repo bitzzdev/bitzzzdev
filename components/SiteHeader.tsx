@@ -1,4 +1,3 @@
-import { Bell } from "lucide-react";
 import Link from "next/link";
 import ThemeToggle from "@/components/ThemeToggle";
 
@@ -28,10 +27,14 @@ export default function SiteHeader({ base = "/" }: { base?: string }) {
         </nav>
 
         <div className="nav__actions">
-          <ThemeToggle />
           <Link className="nav__notice-btn" href="/notifications" aria-label="Notifications" title="Notifications">
-            <Bell size={17} aria-hidden="true" />
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" strokeWidth="1.75" strokeLinejoin="miter" aria-hidden="true">
+              <path d="M10 5V3h4v2h3l2 2v8l2 2v2H3v-2l2-2V7l2-2h3Z" />
+              <path d="M10 22h4" />
+            </svg>
           </Link>
+          <ThemeToggle />
           <div className="nav__cta">
             <span className="nav__cta-tab" aria-hidden="true" />
             <a className="nav__cta-btn" href={anchor("contact")}>
