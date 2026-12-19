@@ -8,5 +8,5 @@
 - DNS branches (`dns`, `dns-preview`) are pushed to the DNS repos, not to bitzzzdev/bitzzdev.
 - DNS deployment (`devdns.vercel.app`) is the staging target for the `dns` branch; portfolio production (`bitz.is-a.dev`) is separate.
 
-- CI sync: `.github/workflows/ci.yml` job `sync-gitlab-dev` pushes the `dev` branch to GitLab (`bitzzdev/bitzzdev`) after the GitHub `build` job passes on a `dev` push, using the `GITLAB_TOKEN` repository secret. Add `GITLAB_TOKEN` in GitHub repo Settings > Secrets and variables > Actions before this job can push.
+- GitHub Actions validates the portfolio. Push to the GitLab mirror explicitly when needed.
 - Always push GitHub changes authenticated as `bitzzzdev` with identity `bitzzzdev <bitzzzdev@gmail.com>`; Vercel checks this exact user and blocks deployments otherwise.

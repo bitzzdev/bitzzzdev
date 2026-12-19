@@ -1,7 +1,7 @@
 name: CI
 
 permissions:
-  contents: write
+  contents: read
 
 on:
   push:
@@ -11,7 +11,6 @@ on:
       - preview
       - dev
       - pre-prod
-      - dns
   pull_request:
     branches:
       - main
@@ -51,50 +50,3 @@ jobs:
           retention-days: 14
       - name: Build and check gallery rendering
         run: node --test scripts/gallery-smoke.mjs
-
-  deploy-dns:
-    needs: build
-    if: github.ref == 'refs/heads/dev' && github.event_name == 'push'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Configure git
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-      - name: Set up remotes with PAT
-        run: |
-          git remote add github "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" 2>/dev/null || git remote set-url github "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
-          git remote add gitlab "https://oauth2:${{ secrets.GITLAB_PAT }}@gitlab.com/bitzzdev/bitzzdev.git" 2>/dev/null || git remote set-url gitlab "https://oauth2:${{ secrets.GITLAB_PAT }}@gitlab.com/bitzzdev/bitzzdev.git"
-      - name: Create or update dns branch from dev
-        run: |
-          git fetch origin
-          git checkout -B dns origin/dev
-      - name: Push dns branch to both remotes
-        run: |
-          git push github dns || echo "github push failed"
-          git push gitlab dns || echo "gitlab push failed"
-
-
-  sync-gitlab-dev:
-    needs: build
-    if: github.ref == 'refs/heads/dev' && github.event_name == 'push'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Configure git
-        run: |
-          git config user.name "bitzzzdev"
-          git config user.email "bitzzzdev@gmail.com"
-      - name: Set up GitLab remote
-        run: |
-          git remote add gitlab "https://oauth2:${{ secrets.GITLAB_TOKEN }}@gitlab.com/bitzzdev/bitzzdev.git" 2>/dev/null || git remote set-url gitlab "https://oauth2:${{ secrets.GITLAB_TOKEN }}@gitlab.com/bitzzdev/bitzzdev.git"
-      - name: Push dev branch to GitLab
-        run: |
-          git fetch origin
-          git checkout -B dev origin/dev
-          git push gitlab dev
