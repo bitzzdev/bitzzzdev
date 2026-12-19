@@ -4,7 +4,7 @@
 - Only push to the production branch (`ascii`) when explicitly authorized AND CI passes on `dev` for the exact commit.
 - Never push directly to `ascii`/`main` without a green `dev` CI run.
 - Never push to portfolio production (`ascii`) until explicitly authorized by the user.
-- DNS code lives in separate repos: `https://github.com/bitzzzdev/dns` (GitHub) and `git@gitlab.com:bitzzdev/dns.git` (GitLab) — NOT in bitzzzdev/bitzzdev.
+- DNS code lives in separate repos: `https://github.com/bitzzdev/dns` (GitHub) and `git@gitlab.com:bitzzdev/dns.git` (GitLab) — NOT in bitzzzdev/bitzzdev.
 - DNS branches (`dns`, `dns-preview`) are pushed to the DNS repos, not to bitzzzdev/bitzzdev.
 - DNS deployment (`devdns.vercel.app`) is the staging target for the `dns` branch; portfolio production (`bitz.is-a.dev`) is separate.
 

@@ -3704,6 +3704,7 @@ body {
 
 .notice-toast {
   --notice-visible-time: 3s;
+  touch-action: pan-y;
   position: relative;
   display: grid;
   gap: 6px;
@@ -3734,7 +3735,28 @@ body {
   to { transform: scaleX(0); }
 }
 
-.notice-toast span {
+.notice-toast-link {
+  display: grid;
+  gap: 6px;
+  padding-right: 30px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.notice-toast-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.notice-toast-link span {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;

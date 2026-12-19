@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Notice } from "@/lib/notifications";
 
 const key = "portfolio:seen-notifications:v1";
@@ -75,12 +75,51 @@ export default function NotificationToasts({ children }: { children: ReactNode }
       {children}
       <div className="notice-stack" role="region" aria-label="New notifications" aria-live="polite">
         {visible.map(notice => (
-          <Link href={`/notifications#${notice.id}`} key={notice.id} className="notice-toast" onNavigate={markRead}>
-            <strong>{notice.name}</strong>
-            <span>{notice.description}</span>
-          </Link>
+          <NoticeToast key={notice.id} notice={notice} markRead={markRead}
+            dismiss={() => setVisible(current => current.filter(item => item.id !== notice.id))} />
         ))}
       </div>
     </NotificationContext.Provider>
+  );
+}
+
+function NoticeToast({ notice, markRead, dismiss }: {
+  notice: Notice; markRead: () => void; dismiss: () => void;
+}) {
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const swiped = useRef(false);
+  const [offset, setOffset] = useState(0);
+
+  return (
+    <div className="notice-toast" style={{ translate: offset ? offset + "px 0" : undefined }}
+      onPointerDown={event => {
+        swiped.current = false;
+        if (!event.isPrimary || event.pointerType === "mouse") return;
+        start.current = { x: event.clientX, y: event.clientY };
+      }}
+      onPointerMove={event => {
+        if (!start.current) return;
+        const dx = event.clientX - start.current.x;
+        const dy = event.clientY - start.current.y;
+        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 8) {
+          swiped.current = true;
+          setOffset(dx);
+        }
+      }}
+      onPointerUp={event => {
+        if (start.current && swiped.current && Math.abs(event.clientX - start.current.x) >= 56) dismiss();
+        start.current = null;
+        setOffset(0);
+      }}
+      onPointerCancel={() => { start.current = null; setOffset(0); }}>
+      <Link href={`/notifications#${notice.id}`} className="notice-toast-link" onNavigate={markRead}
+        onClick={event => { if (swiped.current && event.detail !== 0) event.preventDefault(); }}>
+        <strong>{notice.name}</strong>
+        <span>{notice.description}</span>
+      </Link>
+      <button type="button" className="notice-toast-close" aria-label={`Dismiss ${notice.name}`} onClick={dismiss}>
+        <span aria-hidden="true">×</span>
+      </button>
+    </div>
   );
 }

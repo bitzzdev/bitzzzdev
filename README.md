@@ -178,7 +178,7 @@ GitHub Actions renders the cards for the pages in the sitemap and the About page
 
 ### Notifications
 
-Manage announcements in `public/notifications/` in the [DNS repository](https://github.com/bitzzzdev/dns).
+Manage announcements in `public/notifications/` in the [DNS repository](https://github.com/bitzzdev/dns).
 The portfolio reads `notifications.json` from `DNS_DEPLOYMENT_URL` and refreshes its
 cached feed every minute. The notification bell opens `/notifications`, where all
 active announcements remain readable. New announcements appear in batches of three

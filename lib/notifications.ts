@@ -28,7 +28,7 @@ export async function getNotifications(): Promise<Notice[] | null> {
       : undefined;
     if ((preview || stagingAlias) && (!response || !response.ok)) {
       response = await fetch(
-        "https://raw.githubusercontent.com/bitzzzdev/dns/dev/notifications.json",
+        "https://raw.githubusercontent.com/bitzzdev/dns/dev/notifications.json",
         { cache: "no-store", signal: AbortSignal.timeout(5000) },
       ).catch(() => undefined);
     }
