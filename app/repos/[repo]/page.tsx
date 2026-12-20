@@ -12,6 +12,7 @@ import {
   getBranches,
   getTags,
   safePath,
+  isGithubConfigPath,
   safeRef,
   relTime,
   formatBytes,
@@ -102,6 +103,7 @@ export default async function RepoDetailPage({ params, searchParams }: PageParam
     ? (sp.tab as Tab)
     : "overview";
   const path = safePath(sp.path ?? "");
+  if ((tab === "files" || tab === "file") && isGithubConfigPath(path)) notFound();
   const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
   const now = nowMs();
 

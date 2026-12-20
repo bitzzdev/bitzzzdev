@@ -130,6 +130,10 @@ async function fetchGithubJson(
   return last;
 }
 
+export function isGithubConfigPath(path: string): boolean {
+  return path.split("/").some(segment => segment.toLowerCase() === ".github");
+}
+
 export function safePath(p: string): string {
   const cleaned = p.replace(/^\/+|\/+$/g, "");
   if (cleaned.split("/").some((seg) => seg === ".." || seg === "." || seg === "")) return "";
@@ -232,7 +236,9 @@ export async function listGithub(): Promise<GithubResult> {
       `https://api.github.com/orgs/${GITHUB_USER}/repos?type=public&per_page=100&sort=updated&page=${page}`
     );
     if (!ok || !Array.isArray(body)) return { repos: null, liveAccounts: [] };
-    repos.push(...(body as GithubApiRepo[]).map(repo => fromGithub(repo, GITHUB_USER)));
+    repos.push(...(body as GithubApiRepo[])
+      .filter(repo => repo.name.toLowerCase() !== ".github")
+      .map(repo => fromGithub(repo, GITHUB_USER)));
     if (body.length < 100) return { repos, liveAccounts: [GITHUB_USER] };
   }
 }
@@ -339,13 +345,14 @@ export async function getTree(
   ref: string
 ): Promise<TreeEntry[] | null> {
   const dir = safePath(dirPath);
+  if (isGithubConfigPath(dir)) return null;
   if (source === "github") {
     const url = dir
       ? (account: string) => `https://api.github.com/repos/${account}/${name}/contents/${dir}?ref=${encodeURIComponent(ref)}`
       : (account: string) => `https://api.github.com/repos/${account}/${name}/contents/?ref=${encodeURIComponent(ref)}`;
     const { ok, body } = await fetchGithubJson(url);
     if (!ok || !Array.isArray(body)) return null;
-    return (body as Array<{ type: string; name: string; path: string; size?: number }>).map((e) => ({
+    return (body as Array<{ type: string; name: string; path: string; size?: number }>).filter(e => !isGithubConfigPath(e.path)).map((e) => ({
       name: e.name,
       path: e.path,
       type: e.type === "dir" ? "dir" : "file",
@@ -358,7 +365,7 @@ export async function getTree(
     `https://gitlab.com/api/v4/projects/${gitlabProjectId(name)}/repository/tree?${params.toString()}`
   );
   if (!ok || !Array.isArray(body)) return null;
-  return (body as Array<{ type: string; name: string; path: string }>).map((e) => ({
+  return (body as Array<{ type: string; name: string; path: string }>).filter(e => !isGithubConfigPath(e.path)).map((e) => ({
     name: e.name,
     path: e.path,
     type: e.type === "tree" ? "dir" : "file",
@@ -381,7 +388,7 @@ export async function getFile(
   ref: string
 ): Promise<FileContent | null> {
   const filePathSafe = safePath(filePath);
-  if (!filePathSafe) return null;
+  if (!filePathSafe || isGithubConfigPath(filePathSafe)) return null;
   const fileName = filePathSafe.split("/").pop() ?? filePathSafe;
   const ext = fileName.includes(".") ? fileName.split(".").pop()!.toLowerCase() : "";
 
