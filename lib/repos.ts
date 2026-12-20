@@ -1,16 +1,7 @@
 // Unified repository data layer for bitz.is-a.dev/repos.
-// Mirror source and GitHub accounts are configured via environment variables:
-//   REPO_SOURCE=github|gitlab        preferred source (default: github)
-//   REPO_GITHUB_ACCOUNTS=bitzzzdev bitzzdev   space-separated GitHub accounts (default: bitzzzdev)
-//   GITLAB_USER=bitzzdev             GitLab user/namespace (default: bitzzdev)
-// Change REPO_SOURCE at any time to switch the mirror.
-
-export const REPO_SOURCE: GitSource = (process.env.REPO_SOURCE as GitSource) ?? "github";
-export const GITHUB_ACCOUNTS: string[] = (process.env.REPO_GITHUB_ACCOUNTS ?? "bitzzzdev bitzzdev")
-  .split(/\s+/)
-  .filter(Boolean);
-export const GITHUB_USER: string = GITHUB_ACCOUNTS[0];
-export const GITLAB_USER: string = process.env.GITLAB_USER ?? "bitzzdev";
+// Use the organization for public repository discovery and repository browsing.
+export const GITHUB_USER = "bitzzdev";
+const GITHUB_ACCOUNTS = [GITHUB_USER];
 export const GITLAB_NAMESPACE: string = process.env.GITLAB_NAMESPACE ?? "bitzzdev";
 
 export type GitSource = "github" | "gitlab";
@@ -81,7 +72,6 @@ export interface LanguageShare {
   pct: number;
 }
 
-import { REPO_FALLBACK_REPOS } from "./repos-fallback";
 
 const REVALIDATE = 300;
 const MAX_FILE_BYTES = 512 * 1024;
@@ -236,115 +226,32 @@ function fromGithub(r: GithubApiRepo, account: string): RepoSummary {
 }
 
 export async function listGithub(): Promise<GithubResult> {
-  const all: RepoSummary[] = [];
-  const liveAccounts: string[] = [];
-  for (const account of GITHUB_ACCOUNTS) {
+  const repos: RepoSummary[] = [];
+  for (let page = 1; ; page++) {
     const { ok, body } = await fetchJson(
-      `https://api.github.com/users/${account}/repos?per_page=100&sort=updated`
+      `https://api.github.com/orgs/${GITHUB_USER}/repos?type=public&per_page=100&sort=updated&page=${page}`
     );
-    if (!ok || !Array.isArray(body) || body.length === 0) continue;
-    liveAccounts.push(account);
-    all.push(...(body as GithubApiRepo[]).map((r) => fromGithub(r, account)));
+    if (!ok || !Array.isArray(body)) return { repos: null, liveAccounts: [] };
+    repos.push(...(body as GithubApiRepo[]).map(repo => fromGithub(repo, GITHUB_USER)));
+    if (body.length < 100) return { repos, liveAccounts: [GITHUB_USER] };
   }
-  if (liveAccounts.length === 0) return { repos: null, liveAccounts: [] };
-  return { repos: all, liveAccounts };
-}
-
-/* GitLab                                                              */
-
-interface GitlabApiProject {
-  id: number;
-  path: string;
-  name: string;
-  description: string | null;
-  web_url: string;
-  ssh_url_to_repo: string;
-  http_url_to_repo: string;
-  default_branch: string | null;
-  topics?: string[];
-  tag_list?: string[];
-  star_count: number;
-  forks_count: number;
-  forked_from_project?: unknown;
-  archived?: boolean;
-  last_activity_at: string;
-}
-
-function fromGitlab(p: GitlabApiProject): RepoSummary {
-  return {
-    id: `gitlab:${p.id}`,
-    name: p.path,
-    description: projectDescription(p.path, p.description),
-    webUrl: p.web_url,
-    cloneHttp: p.http_url_to_repo,
-    cloneSsh: p.ssh_url_to_repo,
-    defaultBranch: p.default_branch || "main",
-    topics: p.topics ?? p.tag_list ?? [],
-    language: null,
-    stars: p.star_count ?? 0,
-    forks: p.forks_count ?? 0,
-    fork: !!p.forked_from_project,
-    archived: !!p.archived,
-    lastActivity: p.last_activity_at,
-    source: "gitlab",
-  };
 }
 
 function gitlabProjectId(name: string): string {
   return encodeURIComponent(`${GITLAB_NAMESPACE}/${name}`);
 }
 
-export async function listGitlab(): Promise<RepoSummary[] | null> {
-  const { ok, body } = await fetchJson(
-    `https://gitlab.com/api/v4/users/${GITLAB_USER}/projects?per_page=100&order_by=updated_at`
-  );
-  if (!ok || !Array.isArray(body)) return null;
-  return (body as GitlabApiProject[]).map(fromGitlab);
-}
-
-/* Fallback orchestration                                              */
-
 export async function getAllRepos(): Promise<ReposListResult> {
-  const preferGitlab = REPO_SOURCE === "gitlab";
-  if (preferGitlab) {
-    const gl = await listGitlab();
-    if (gl && gl.length > 0) {
-      gl.sort((a, b) => Date.parse(b.lastActivity) - Date.parse(a.lastActivity));
-      return { repos: gl, source: "gitlab", githubOk: false, githubLiveAccounts: [], degraded: false };
-    }
-    const gh = await listGithub();
-    if (gh && gh.repos) {
-      gh.repos.sort((a, b) => Date.parse(b.lastActivity) - Date.parse(a.lastActivity));
-      return {
-        repos: gh.repos,
-        source: "github",
-        githubOk: true,
-        githubLiveAccounts: gh.liveAccounts,
-        degraded: false,
-      };
-    }
-  } else {
-    const gh = await listGithub();
-    if (gh && gh.repos) {
-      gh.repos.sort((a, b) => Date.parse(b.lastActivity) - Date.parse(a.lastActivity));
-      return {
-        repos: gh.repos,
-        source: "github",
-        githubOk: true,
-        githubLiveAccounts: gh.liveAccounts,
-        degraded: false,
-      };
-    }
-    const gl = await listGitlab();
-    if (gl && gl.length > 0) {
-      gl.sort((a, b) => Date.parse(b.lastActivity) - Date.parse(a.lastActivity));
-      return { repos: gl, source: "gitlab", githubOk: false, githubLiveAccounts: [], degraded: false };
-    }
-  }
-  const snapshot = [...REPO_FALLBACK_REPOS].sort(
-    (a, b) => Date.parse(b.lastActivity) - Date.parse(a.lastActivity)
-  );
-  return { repos: snapshot, source: "gitlab", githubOk: false, githubLiveAccounts: [], degraded: true };
+  const github = await listGithub();
+  const repos = github.repos ?? [];
+  repos.sort((a, b) => Date.parse(b.lastActivity) - Date.parse(a.lastActivity));
+  return {
+    repos,
+    source: "github",
+    githubOk: github.repos !== null,
+    githubLiveAccounts: github.liveAccounts,
+    degraded: github.repos === null,
+  };
 }
 
 export async function getRepo(name: string): Promise<RepoSummary | null> {

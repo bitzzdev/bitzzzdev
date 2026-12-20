@@ -1,6 +1,6 @@
 import { shareImage, sections } from "@/lib/share";
 import type { Metadata } from "next";
-import { getAllRepos, allTopics, nowMs, GITHUB_ACCOUNTS, GITHUB_USER } from "@/lib/repos";
+import { getAllRepos, allTopics, nowMs, GITHUB_USER } from "@/lib/repos";
 import ReposExplorer from "@/components/ReposExplorer";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
@@ -11,7 +11,7 @@ export const revalidate = 120;
 export const metadata: Metadata = {
   title: "Public repositories",
   description:
-    "Every public open-source repository by Dev Borah (bitzzdev), mirrored on GitHub and GitLab: name, description, tags, languages, and full in-browser code browsing.",
+    "Public repositories from the bitzzdev GitHub organization: name, description, tags, languages, and full in-browser code browsing.",
   alternates: { canonical: "https://bitz.is-a.dev/repos" },
   openGraph: {
     images: shareImage("/repos", sections["repos"][0]),
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ReposPage() {
-  const { repos, source, githubOk, githubLiveAccounts, degraded } = await getAllRepos();
+  const { repos, githubOk, degraded } = await getAllRepos();
   const topics = allTopics(repos);
   const now = nowMs();
 
@@ -46,7 +46,7 @@ export default async function ReposPage() {
         url: "https://bitz.is-a.dev/repos",
         name: "Public repositories | Dev Borah",
         description:
-          "Every public open-source repository by Dev Borah (bitzzdev), mirrored on GitHub and GitLab.",
+          "Public repositories from the bitzzdev GitHub organization.",
         isPartOf: { "@id": "https://bitz.is-a.dev/#website" },
         about: { "@id": "https://bitz.is-a.dev/#person" },
         mainEntity: { "@id": "https://bitz.is-a.dev/repos#list" }
@@ -88,38 +88,15 @@ export default async function ReposPage() {
                 Public repositories ({repos.length})
               </h1>
               <p className="am-desc">
-                Everything I publish, open source, in one place. Repositories are served
-                live from GitHub with an automatic fallback to the GitLab mirror when the
-                GitHub account is unavailable. Open any repository to browse its code,
+                Repositories from the bitzzdev GitHub organization. Open any repository to browse its code,
                 README, commits, branches, and tags right here.
               </p>
               <div className="repos-source-links">
-                {GITHUB_ACCOUNTS.map((account) => (
-                  <span
-                    key={account}
-                    className="repos-source-item"
-                  >
-                    <span
-                      className={`repos-dot${githubLiveAccounts.includes(account) ? " is-live" : ""}`}
-                      aria-hidden="true"
-                    />
-                    <a href={`https://github.com/${account}`} target="_blank" rel="noreferrer">
-                      github.com/{account}
-                    </a>
-                    {!githubLiveAccounts.includes(account) && githubOk && (
-                      <span className="repos-source-state">not live</span>
-                    )}
-                    {!githubOk && account === GITHUB_USER && (
-                      <span className="repos-source-state">flagged, using gitlab mirror</span>
-                    )}
-                  </span>
-                ))}
                 <span className="repos-source-item">
-                  <span className={`repos-dot is-live`} aria-hidden="true" />
-                  <a href="https://gitlab.com/bitzzdev" target="_blank" rel="noreferrer">
-                    gitlab.com/bitzzdev
+                  <span className={`repos-dot${githubOk ? " is-live" : ""}`} aria-hidden="true" />
+                  <a href={`https://github.com/${GITHUB_USER}`} target="_blank" rel="noreferrer">
+                    github.com/{GITHUB_USER}
                   </a>
-                  {source === "gitlab" && <span className="repos-source-state">live</span>}
                 </span>
               </div>
             </div>
@@ -127,8 +104,6 @@ export default async function ReposPage() {
             <ReposExplorer
               repos={repos}
               topics={topics}
-              source={source}
-              githubOk={githubOk}
               degraded={degraded}
               now={now}
             />

@@ -7,8 +7,6 @@ import { relTime, type RepoSummary } from "@/lib/repos";
 interface ReposExplorerProps {
   repos: RepoSummary[];
   topics: string[];
-  source: "github" | "gitlab";
-  githubOk: boolean;
   degraded: boolean;
   now: number;
 }
@@ -32,7 +30,7 @@ function ForkIcon() {
   );
 }
 
-export default function ReposExplorer({ repos, topics, source, githubOk, degraded, now }: ReposExplorerProps) {
+export default function ReposExplorer({ repos, topics, degraded, now }: ReposExplorerProps) {
   const [query, setQuery] = useState("");
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
 
@@ -52,17 +50,10 @@ export default function ReposExplorer({ repos, topics, source, githubOk, degrade
 
   return (
     <div>
-      {degraded ? (
+      {degraded && (
         <p className="repos-source-note" role="status">
-          github api unavailable and the gitlab mirror is rate limited right now. Showing a cached snapshot
-          captured on 2026-11-12.
+          The GitHub organization is temporarily unavailable. Try again shortly.
         </p>
-      ) : (
-        !githubOk && (
-          <p className="repos-source-note" role="status">
-            github api unavailable (account flagged). Showing mirrored public repositories from gitlab.
-          </p>
-        )
       )}
 
       <div className="repos-toolbar">

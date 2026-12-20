@@ -96,7 +96,7 @@ Primary domains: Full-stack web platforms, cloud infrastructure (Azure VPS, Fire
 
 [Browse all public repositories on GitHub](https://github.com/bitzzdev?tab=repositories) | [Browse all public repositories on GitLab](https://gitlab.com/bitzzdev) | [Browse in the portfolio explorer](https://bitz.is-a.dev/repos)
 
-The portfolio ships an in-site repository browser at [bitz.is-a.dev/repos](https://bitz.is-a.dev/repos). It lists every public repository with name, description, and tags, and clicking any repository opens its README, file tree, file contents, commit history, branches, and tags without leaving the site. Data is served live from GitHub with an automatic fallback to the GitLab mirror.
+The portfolio ships an in-site repository browser at [bitz.is-a.dev/repos](https://bitz.is-a.dev/repos). It lists every public repository with name, description, and tags, and clicking any repository opens its README, file tree, file contents, commit history, branches, and tags without leaving the site. Data comes from the [bitzzdev GitHub organization](https://github.com/bitzzdev).
 
 ## Activity
 

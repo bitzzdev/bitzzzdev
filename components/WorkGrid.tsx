@@ -19,7 +19,7 @@ import {
   fireflies,
   radar,
 } from "ascii.rest/pieces";
-import { GITHUB_USERNAME, filterRepos, type GithubRepo } from "@/lib/github";
+import type { GithubRepo } from "@/lib/github";
 
 const ASCII_SCENES = [
   matrixRain,
@@ -47,17 +47,14 @@ export default function WorkGrid({ initialRepos }: { initialRepos: GithubRepo[] 
     let active = true;
     const fetchRepos = async () => {
       try {
-        const res = await fetch(
-          `https://api.github.com/users/${GITHUB_USERNAME}/repos?per_page=100&sort=updated`,
-          { headers: { Accept: "application/vnd.github+json" } }
-        );
+        const res = await fetch("/api/repos/curated");
         if (!res.ok) {
           setError(true);
           return;
         }
-        const data: GithubRepo[] = await res.json();
+        const { repos }: { repos: GithubRepo[] } = await res.json();
         if (active) {
-          setRepos(filterRepos(data));
+          setRepos(repos);
           setError(false);
         }
       } catch {

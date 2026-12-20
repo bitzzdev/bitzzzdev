@@ -17,8 +17,6 @@ import {
   formatBytes,
   nowMs,
   archiveUrl,
-  GITHUB_USER,
-  GITLAB_NAMESPACE,
   type GitSource,
 } from "@/lib/repos";
 import SiteHeader from "@/components/SiteHeader";
@@ -90,7 +88,6 @@ export default async function RepoDetailPage({ params, searchParams }: PageParam
   if (!repo) notFound();
 
   const source = repo.source;
-  const otherSource: GitSource = source === "github" ? "gitlab" : "github";
   // Preview our own README from the release being reviewed, not the live site.
   const preview = process.env.VERCEL_GIT_COMMIT_REF;
   const initialBranch =
@@ -123,10 +120,7 @@ export default async function RepoDetailPage({ params, searchParams }: PageParam
         name: repo.name,
         description: repo.description || undefined,
         url: canonical,
-        codeRepository: [
-          `https://github.com/${GITHUB_USER}/${repo.name}`,
-          `https://gitlab.com/${GITLAB_NAMESPACE}/${repo.name}`,
-        ],
+        codeRepository: repo.webUrl,
         programmingLanguage: languages[0]?.name,
         keywords: repo.topics.length > 0 ? repo.topics.join(", ") : undefined,
         author: { "@id": "https://bitz.is-a.dev/#person" },
@@ -207,18 +201,6 @@ export default async function RepoDetailPage({ params, searchParams }: PageParam
                 </a>
                 <a className="repo-action-btn" href={repo.webUrl} target="_blank" rel="noreferrer">
                   View on {sourceLabel(source)} ↗
-                </a>
-                <a
-                  className="repo-action-btn"
-                  href={
-                    otherSource === "gitlab"
-                      ? `https://gitlab.com/${GITLAB_NAMESPACE}/${repo.name}`
-                      : `https://github.com/${GITHUB_USER}/${repo.name}`
-                  }
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  View on {otherSource} ↗
                 </a>
               </div>
 
