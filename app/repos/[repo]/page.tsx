@@ -202,6 +202,9 @@ export default async function RepoDetailPage({ params, searchParams }: PageParam
                 <a className="repo-action-btn" href={repo.webUrl} target="_blank" rel="noreferrer">
                   View on {sourceLabel(source)} ↗
                 </a>
+                <a className="repo-action-btn" href="https://gitlab.com/bitzzdev" target="_blank" rel="noreferrer">
+                  GitLab profile ↗
+                </a>
               </div>
 
               {/* Clone row */}

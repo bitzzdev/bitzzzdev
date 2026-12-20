@@ -98,6 +98,11 @@ export default async function ReposPage() {
                     github.com/{GITHUB_USER}
                   </a>
                 </span>
+                <span className="repos-source-item">
+                  <a href="https://gitlab.com/bitzzdev" target="_blank" rel="noreferrer">
+                    gitlab.com/bitzzdev
+                  </a>
+                </span>
               </div>
             </div>
 
