@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@bitzzdev/devshowoff": "github:bitzzdev/devShowoff#39e3083a03d540d64295505eebde200f4d84b433",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@types/nodemailer": "^8.0.2",
     "@types/qrcode": "^1.5.6",
@@ -43,6 +44,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.3.0",
+    "playwright": "^1.66.1",
     "typescript": "^5"
   }
 }

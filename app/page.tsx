@@ -255,6 +255,8 @@ const schemaGraph = {
   "@graph": [personJsonLd, brandJsonLd, websiteJsonLd, profilePageJsonLd]
 };
 
+export const revalidate = 3600;
+
 export const metadata: Metadata = {
   title: { absolute: homeTitle },
   description: homeDescription,

@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
+import { mkdir } from 'node:fs/promises';
+import { chromium } from 'playwright';
 import { after, before, test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -101,13 +103,18 @@ test('gallery detail uses lower mobile quality and links to the original', async
   assert.match(html, /<p class="gallery-image-desc">A long caption/);
 });
 
-test('the annual Wave uses 53 weekly buckets and preserves the public snapshot total', async () => {
+test('the annual Wave uses 53 weekly buckets and covers the current UTC year', async () => {
   const html = await page('/');
   const graph = html.match(/<section [^>]*id="contribution-graph"[^>]*>(.*?)<\/section>/s)?.[1];
   assert.ok(graph);
-  assert.match(graph, /1065/);
   assert.match(graph, /@bitzzzdev/);
-  assert.match(graph, /Snapshot/);
+  const today = new Date().toISOString().slice(0, 10);
+  const response = await fetch(`${site}/api/contributions`);
+  assert.equal(response.status, 200);
+  const { data } = await response.json();
+  assert.equal(data.length, 365);
+  assert.equal(data.at(-1).date, today);
+  assert.equal(new Set(data.map(day => day.date)).size, 365);
   for (const label of ['Category', 'Graph style', 'Art variant', 'Animation mode',
     'Color', 'Background', 'Date range', 'Theme', 'Appearance', 'Typeface']) {
     assert.ok(graph.includes(`aria-label="${label}"`), `Missing ${label} tree`);
@@ -121,6 +128,50 @@ test('the annual Wave uses 53 weekly buckets and preserves the public snapshot t
   assert.ok(wave);
   assert.equal(wave.match(/C/g)?.length, 52);
   assert.doesNotMatch(wave, /NaN|Infinity/);
+});
+
+test('the contribution graph renders and advances while the page stays open', async () => {
+  const browser = await chromium.launch();
+  try {
+    for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
+      const tab = await browser.newPage({ viewport, reducedMotion: 'reduce' });
+      const errors = [];
+      tab.on('pageerror', error => errors.push(error.message));
+      const now = Date.now();
+      await tab.clock.install({ time: now });
+      const response = await tab.goto(site);
+      assert.equal(response.status(), 200);
+      const graph = tab.locator('#contribution-graph');
+      const plot = graph.locator('.devgraph');
+      await plot.locator('svg .ripple').waitFor({ state: 'visible' });
+      assert.equal(await plot.getAttribute('data-ui'), 'Square');
+      assert.equal(await plot.getByRole('tree').count(), 10);
+      assert.match(await plot.evaluate(element => getComputedStyle(element).fontFamily), /JetBrains Mono/i);
+      const bounds = await plot.boundingBox();
+      assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= viewport.width + 1);
+      await tab.evaluate(() => document.fonts.ready);
+      await mkdir('playwright-graph', { recursive: true });
+      await graph.screenshot({ path: `playwright-graph/${viewport.width}.png`, animations: 'disabled' });
+
+      await plot.getByRole('tree', { name: 'Date range', exact: true })
+        .getByRole('treeitem', { name: '7 days', exact: true }).click();
+      const tomorrow = new Date(now + 86400000).toISOString().slice(0, 10);
+      const nextDays = Array.from({ length: 365 }, (_, index) => ({
+        date: new Date(Date.parse(tomorrow) - (364 - index) * 86400000).toISOString().slice(0, 10),
+        value: 1,
+      }));
+      await tab.route('**/api/contributions', route =>
+        route.fulfill({ json: { data: nextDays, archived: false } }),
+      );
+      await tab.clock.setSystemTime(new Date(`${tomorrow}T00:00:00Z`));
+      await tab.clock.fastForward(61000);
+      await graph.getByText(new RegExp(`7 contributions by.*${tomorrow}`, 's')).waitFor();
+      assert.deepEqual(errors, []);
+      await tab.close();
+    }
+  } finally {
+    await browser.close();
+  }
 });
 
 test('the homepage identifies one local profile and links its social accounts', async () => {

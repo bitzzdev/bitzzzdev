@@ -25,3 +25,5 @@ next-env.d.ts
 opencode_error.log
 
 /link-previews/
+
+/playwright-graph/
