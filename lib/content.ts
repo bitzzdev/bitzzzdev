@@ -1,4 +1,5 @@
 import { GalleryImage, WritingPost, CONTENT_DIRS, GalleryCategory, WritingCategory, TagConfig, ALLOWED_IMAGE_EXTS, MAX_FILE_SIZE } from './content-types';
+import { fetchSubstackPosts } from './substack';
 
 // Re-export constants for API routes
 export { ALLOWED_IMAGE_EXTS, MAX_FILE_SIZE, CONTENT_DIRS } from './content-types';
@@ -166,26 +167,50 @@ export async function getGalleryImage(filename: string): Promise<GalleryImage | 
  * Always fetches from DNS - no local fallback, no Google Drive.
  */
 export async function getWritingPosts(publishedOnly = true): Promise<WritingPost[]> {
-  if (!process.env.DNS_ENV || !process.env.DNS_DEPLOYMENT_URL) {
-    console.warn('DNS_ENV or DNS_DEPLOYMENT_URL not set, returning empty writings');
-    return [];
-  }
-  try {
-    const res = await fetch(`${process.env.DNS_DEPLOYMENT_URL}/writings.json`, {
-      headers: { Accept: 'application/json' },
-      cache: 'no-store',
-    });
-    if (!res.ok) return [];
-    const data = await res.json();
-    if (!data || !Array.isArray(data.posts)) return [];
-    let posts = data.posts as WritingPost[];
-    if (publishedOnly) {
-      posts = posts.filter(p => p.published);
+  // Try DNS deployment first (primary source)
+  if (process.env.DNS_ENV && process.env.DNS_DEPLOYMENT_URL) {
+    try {
+      const res = await fetch(`${process.env.DNS_DEPLOYMENT_URL}/writings.json`, {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && Array.isArray(data.posts) && data.posts.length > 0) {
+          let posts = data.posts as WritingPost[];
+          if (publishedOnly) {
+            posts = posts.filter(p => p.published);
+          }
+          if (posts.length > 0) return posts;
+        }
+      }
+    } catch {
+      // Fall through to Substack
     }
-    return posts;
-  } catch {
-    return [];
   }
+
+  // Fall back to Substack (bitzzdev.substack.com) via reader proxy
+  try {
+    const substackPosts = await fetchSubstackPosts();
+    if (substackPosts.length > 0) {
+      const posts: WritingPost[] = substackPosts.map((p) => ({
+        slug: p.id,
+        title: p.title,
+        description: p.description,
+        category: 'substack',
+        tags: ['substack'],
+        date: p.date,
+        published: true,
+        content: p.description ?? '',
+        url: p.url,
+      }));
+      return publishedOnly ? posts : posts;
+    }
+  } catch {
+    // Substack unavailable
+  }
+
+  return [];
 }
 
 /**
@@ -232,7 +257,22 @@ export async function getWritingCategories(publishedOnly = true): Promise<Writin
  */
 export async function getWritingPost(slug: string): Promise<WritingPost | null> {
   const posts = await getWritingPosts();
-  return posts.find(p => p.slug === slug) ?? null;
+  const post = posts.find(p => p.slug === slug);
+  if (!post) return null;
+
+  // If this is a Substack post (has external url), fetch full content
+  if (post.url && post.url.includes("substack.com")) {
+    try {
+      const full = await (await import('./substack-post')).fetchSubstackPost(slug);
+      if (full) {
+        return { ...post, title: full.title, content: full.content, description: full.description ?? post.description, date: full.date };
+      }
+    } catch {
+      // Fall back to feed data
+    }
+  }
+
+  return post;
 }
 
 /**

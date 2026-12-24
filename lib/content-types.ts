@@ -30,6 +30,7 @@ export interface WritingPost {
   featured?: boolean;
   readingTime?: string;
   content: string;
+  url?: string; // external URL for Substack posts
   order?: number; // for manual ordering within tag/category
   hidden?: boolean; // whether the post is hidden from portfolio (slug prefixed with '.')
   image?: string; // optional OG image for the post
