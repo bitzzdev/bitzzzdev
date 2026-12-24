@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: WritingPostPageProps): Promis
   }
 
   const displayTitle = post.title || titleCase(slug);
-  const canonicalUrl = post.url || `https://bitz.is-a.dev/writings/${slug}`;
+  const canonicalUrl = `https://bitz.is-a.dev/writings/${slug}`;
 
   return {
     title: `${displayTitle} | Writings`,
