@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import previewSnapshot from "./notifications-preview.json";
+import { getWritingPosts } from "./content";
 
 export interface Notice {
   id: string;
@@ -13,6 +14,29 @@ function publicLink(value: unknown) {
   if (typeof value !== "string" || !URL.canParse(value)) return undefined;
   const url = new URL(value);
   return url.protocol === "https:" ? url.href : undefined;
+}
+
+/**
+ * Add 3 days to a YYYY-MM-DD date string.
+ */
+function addDays(dateStr: string, days: number): string {
+  const d = new Date(dateStr + "T00:00:00");
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Build an auto-notice for a writing post.
+ * Notifications auto-expire 3 days after publication.
+ */
+function writingToNotice(post: { title: string; description?: string; slug: string; date: string; category?: string }): Notice {
+  return {
+    id: `writing-${post.slug}`,
+    name: post.title,
+    description: post.description ?? `New writing published: ${post.title}`,
+    date: post.date,
+    url: `/writings/${post.slug}`,
+  };
 }
 
 export async function getNotifications(): Promise<Notice[] | null> {
@@ -37,8 +61,11 @@ export async function getNotifications(): Promise<Notice[] | null> {
     }
     const payload = response?.ok ? await response.json() : previewSnapshot;
     if (!Array.isArray(payload.notifications)) return null;
+
     const notices = new Map<string, Notice>();
     const today = new Date().toISOString().slice(0, 10);
+
+    // Load static notifications from JSON
     for (const item of payload.notifications) {
       if (!item || item.active !== true || typeof item.id !== "string" ||
           !/^[\w-]{1,120}$/.test(item.id) || typeof item.name !== "string" ||
@@ -52,6 +79,31 @@ export async function getNotifications(): Promise<Notice[] | null> {
         date: typeof item.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item.date) ? item.date : undefined,
       });
     }
+
+    // Auto-generate notifications for new writings not already covered
+    // Writings come from the DNS deployment (which aggregates Substack + local writings)
+    try {
+      const writings = await getWritingPosts(true);
+      for (const post of writings) {
+        const noticeId = `writing-${post.slug}`;
+        if (notices.has(noticeId)) continue; // already covered by static notification
+
+        const pubDate = post.date;
+        const expiresOn = addDays(pubDate, 3);
+        if (expiresOn <= today) continue; // already expired
+
+        notices.set(noticeId, writingToNotice({
+          title: post.title,
+          description: post.description,
+          slug: post.slug,
+          date: pubDate,
+          category: post.category,
+        }));
+      }
+    } catch {
+      // If writings fetch fails, just return static notifications
+    }
+
     return [...notices.values()];
   } catch {
     return null;
