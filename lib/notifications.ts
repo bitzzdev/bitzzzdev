@@ -11,9 +11,13 @@ export interface Notice {
 }
 
 function publicLink(value: unknown) {
-  if (typeof value !== "string" || !URL.canParse(value)) return undefined;
-  const url = new URL(value);
-  return url.protocol === "https:" ? url.href : undefined;
+  if (typeof value !== "string") return undefined;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -29,13 +33,13 @@ function addDays(dateStr: string, days: number): string {
  * Build an auto-notice for a writing post.
  * Notifications auto-expire 3 days after publication.
  */
-function writingToNotice(post: { title: string; description?: string; slug: string; date: string; category?: string }): Notice {
+function writingToNotice(post: { title: string; description?: string; slug: string; date: string; category?: string; url?: string }): Notice {
   return {
     id: `writing-${post.slug}`,
     name: post.title,
     description: post.description ?? `New writing published: ${post.title}`,
     date: post.date,
-    url: `/writings/${post.slug}`,
+    url: post.url,
   };
 }
 
@@ -98,6 +102,7 @@ export async function getNotifications(): Promise<Notice[] | null> {
           slug: post.slug,
           date: pubDate,
           category: post.category,
+          url: post.url,
         }));
       }
     } catch {

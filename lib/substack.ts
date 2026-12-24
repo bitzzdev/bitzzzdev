@@ -78,8 +78,8 @@ function parseSubstackFeed(markdown: string): SubstackPost[] {
       ? new Date(rawDate).toISOString().slice(0, 10)
       : new Date().toISOString().slice(0, 10);
 
-    // Generate a stable ID from the URL
-    const id = url.replace(/^https?:\/\/[^/]+\//, "").replace(/\/$/, "") || url;
+    // Generate a clean slug from the URL (remove /p/ prefix)
+    const id = url.replace(/^https?:\/\/[^/]+\//, "").replace(/^p\//, "").replace(/\/$/, "") || url;
 
     posts.push({
       id,
