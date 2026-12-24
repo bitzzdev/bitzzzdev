@@ -8,7 +8,7 @@ import { getWritingPosts, getWritingCategories } from '@/lib/content';
 
 export const metadata: Metadata = {
   title: 'Writings',
-  description: 'Technical writings, project postmortems, engineering notes, and thoughts on software development.',
+  description: 'Writings on health, mental health, computer science, and whatever else I find worth writing about.',
   alternates: { canonical: 'https://bitz.is-a.dev/writings' },
   openGraph: {
     images: shareImage("/writings", sections["writings"][0]),
@@ -16,13 +16,13 @@ export const metadata: Metadata = {
     url: 'https://bitz.is-a.dev/writings',
     siteName: 'Bitz: Dev Borah',
     title: 'Writings | Dev Borah',
-    description: 'Technical writings, project postmortems, engineering notes, and thoughts on software development.',
+    description: 'Writings on health, mental health, computer science, and whatever else I find worth writing about.',
   },
   twitter: {
     images: shareImage("/writings", sections["writings"][0]),
     card: 'summary_large_image',
     title: 'Writings | Dev Borah',
-    description: 'Technical writings, project postmortems, engineering notes, and thoughts on software development.',
+    description: 'Writings on health, mental health, computer science, and whatever else I find worth writing about.',
   },
 }
 
@@ -73,7 +73,7 @@ export default async function WritingsPage() {
               <span className="am-eyebrow">/WRITINGS</span>
               <h1 className="am-h2" id="writings-heading">Writings</h1>
               <p className="am-desc">
-                Technical writings, project postmortems, engineering notes, and thoughts on software development.
+                Writings on health, mental health, computer science, and whatever else I find worth writing about.
                 {visiblePosts.length} posts across {categories.length} categories.
               </p>
             </div>

@@ -7,10 +7,28 @@ import remarkGfm from 'remark-gfm';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import JsonLd from '@/components/JsonLd';
+import LicenseHeader from '@/components/LicenseHeader';
+import LicenseReturnLink from '@/components/LicenseReturnLink';
 import { getWritingPost, getWritingPosts } from '@/lib/content';
 
 interface WritingPostPageProps {
   params: Promise<{ slug: string }>;
+}
+
+function titleCase(slug: string): string {
+  return slug
+    .split('-')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+}
+
+function formatPublished(dateStr: string): string {
+  const d = new Date(dateStr);
+  return d.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
 }
 
 export async function generateStaticParams() {
@@ -26,28 +44,30 @@ export async function generateMetadata({ params }: WritingPostPageProps): Promis
     return { title: 'Not Found' };
   }
 
+  const displayTitle = post.title || titleCase(slug);
+  const canonicalUrl = post.url || `https://bitz.is-a.dev/writings/${slug}`;
 
   return {
-    title: `${post.title} | Writings`,
-    description: post.description || `Read "${post.title}" in Dev Borah’s engineering notebook.`,
-    alternates: { canonical: `https://bitz.is-a.dev/writings/${slug}` },
+    title: `${displayTitle} | Writings`,
+    description: post.description || `Read "${displayTitle}" in Dev Borah’s engineering notebook.`,
+    alternates: { canonical: canonicalUrl },
     openGraph: {
-      images: shareImage(`/writings/${encodeURIComponent(slug)}`, post.title),
+      images: shareImage(`/writings/${encodeURIComponent(slug)}`, displayTitle),
       type: 'article',
-      url: `https://bitz.is-a.dev/writings/${slug}`,
+      url: canonicalUrl,
       siteName: 'Bitz: Dev Borah',
-      title: post.title,
-      description: post.description || `Read "${post.title}" in Dev Borah’s engineering notebook.`,
+      title: displayTitle,
+      description: post.description || `Read "${displayTitle}" in Dev Borah’s engineering notebook.`,
       publishedTime: post.date,
       authors: ['Dev Borah'],
       section: post.category,
       tags: post.tags,
     },
     twitter: {
-      images: shareImage(`/writings/${encodeURIComponent(slug)}`, post.title),
+      images: shareImage(`/writings/${encodeURIComponent(slug)}`, displayTitle),
       card: 'summary_large_image',
-      title: post.title,
-      description: post.description || `Read "${post.title}" in Dev Borah’s engineering notebook.`,
+      title: displayTitle,
+      description: post.description || `Read "${displayTitle}" in Dev Borah’s engineering notebook.`,
     },
     other: {
       'article:published_time': post.date,
@@ -71,13 +91,17 @@ export default async function WritingPostPage({ params }: WritingPostPageProps) 
   const prevPost = currentIndex > 0 ? allPosts[currentIndex - 1] : null;
   const nextPost = currentIndex < allPosts.length - 1 ? allPosts[currentIndex + 1] : null;
 
+  const displayTitle = post.title || titleCase(slug);
+  const canonicalUrl = post.url || `https://bitz.is-a.dev/writings/${slug}`;
+  const isSubstack = post.url && post.url.includes('substack.com');
+
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'BlogPosting',
         '@id': `https://bitz.is-a.dev/writings/${slug}#post`,
-        headline: post.title,
+        headline: displayTitle,
         description: post.description,
         datePublished: post.date,
         dateModified: post.date,
@@ -101,13 +125,14 @@ export default async function WritingPostPage({ params }: WritingPostPageProps) 
         image: `https://bitz.is-a.dev/favicon.png`,
         keywords: post.tags.join(', '),
         articleSection: post.category,
+        ...(isSubstack && { url: post.url }),
       },
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
           { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://bitz.is-a.dev' },
           { '@type': 'ListItem', position: 2, name: 'Writings', item: 'https://bitz.is-a.dev/writings' },
-          { '@type': 'ListItem', position: 3, name: post.title, item: `https://bitz.is-a.dev/writings/${slug}` },
+          { '@type': 'ListItem', position: 3, name: displayTitle, item: `https://bitz.is-a.dev/writings/${slug}` },
         ],
       },
     ],
@@ -122,48 +147,26 @@ export default async function WritingPostPage({ params }: WritingPostPageProps) 
         <JsonLd data={jsonLd} />
         <section className="am-section writing-post-page" aria-labelledby="post-title">
           <div className="am-inner">
-            <nav className="writing-nav" aria-label="Writing navigation">
-              <Link href="/writings" className="writing-back">
-                ← Back to Writings
-              </Link>
-              <div className="writing-pager">
-                {prevPost && (
-                  <Link href={`/writings/${prevPost.slug}`} className="writing-prev" aria-label={`Previous: ${prevPost.title}`}>
-                    ← Prev
-                  </Link>
-                )}
-                {nextPost && (
-                  <Link href={`/writings/${nextPost.slug}`} className="writing-next" aria-label={`Next: ${nextPost.title}`}>
-                    Next →
-                  </Link>
-                )}
-              </div>
-            </nav>
-
             <article className="writing-article">
-              <header className="writing-header">
-                <span className="writing-category">{post.category}</span>
-                <h1 id="post-title" className="writing-title">{post.title}</h1>
-                {post.description && <p className="writing-desc">{post.description}</p>}
-                <div className="writing-meta">
-                  <time dateTime={post.date}>{new Date(post.date).toLocaleDateString()}</time>
-                  {post.readingTime && <span className="writing-read-time">{post.readingTime}</span>}
-                  {post.tags.length > 0 && (
-                    <div className="writing-tags">
-                      {post.tags.map(tag => (
-                        <span key={tag} className="repo-tag">{tag}</span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </header>
+              <LicenseHeader
+                category="/WRITINGS"
+                title={displayTitle}
+                version={`Published ${formatPublished(post.date)}`}
+              />
 
-              <div className="writing-content">
+              <div className="writing-content" style={{ overflowWrap: "break-word" }}>
+                {isSubstack && post.url && (
+                  <p className="substack-source">
+                    Originally published on <a href={post.url} target="_blank" rel="noreferrer">Substack →</a>
+                  </p>
+                )}
+                {post.description && <p className="writing-desc">{post.description}</p>}
                 <ReactMarkdown remarkPlugins={[remarkGfm]}>
                   {post.content}
                 </ReactMarkdown>
               </div>
             </article>
+            <LicenseReturnLink />
           </div>
         </section>
       </main>
