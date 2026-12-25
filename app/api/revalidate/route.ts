@@ -17,7 +17,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: `Invalid tag: ${tag}` }, { status: 400 });
     }
 
-    revalidateTag(tag, { onlyOnError: false });
+    revalidateTag(tag, { seconds: 0 });
     return NextResponse.json({ revalidated: tag });
   } catch {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
