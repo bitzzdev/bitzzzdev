@@ -1,4 +1,4 @@
-import { shareImage, sections } from "@/lib/share";
+
 import { galleryPath } from "@/lib/gallery-path";
 import { getPublicRepos } from "@/lib/github";
 import { getGalleryImages, getWritingPosts, dnsUrl } from "@/lib/content";
@@ -264,7 +264,7 @@ export const metadata: Metadata = {
     canonical: "https://bitz.is-a.dev",
   },
   openGraph: {
-    images: shareImage("/", sections["home"][0]),
+    images: [{ url: PORTRAIT_URL, width: 1215, height: 1295, alt: "Dev Borah (Bitupan Borah), Software Developer" }],
     type: "profile",
     locale: "en_US",
     url: "https://bitz.is-a.dev",
@@ -277,7 +277,7 @@ export const metadata: Metadata = {
     gender: "male",
   },
   twitter: {
-    images: shareImage("/", sections["home"][0]),
+    images: [{ url: PORTRAIT_URL, width: 1215, height: 1295, alt: "Dev Borah (Bitupan Borah), Software Developer" }],
     card: "summary_large_image",
     site: "@bitzzdev",
     creator: "@bitzzdev",
