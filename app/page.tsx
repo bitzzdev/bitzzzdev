@@ -264,7 +264,7 @@ export const metadata: Metadata = {
     canonical: "https://bitz.is-a.dev",
   },
   openGraph: {
-    images: [{ url: "/me.jpg", width: 1200, height: 630, alt: "Dev Borah (Bitupan Borah), Software Developer" }],
+    images: [{ url: "/me.png", width: 1200, height: 630, alt: "Dev Borah (Bitupan Borah), Software Developer" }],
     type: "profile",
     locale: "en_US",
     url: "https://bitz.is-a.dev",
@@ -277,7 +277,7 @@ export const metadata: Metadata = {
     gender: "male",
   },
   twitter: {
-    images: [{ url: "/me.jpg", width: 1200, height: 630, alt: "Dev Borah (Bitupan Borah), Software Developer" }],
+    images: [{ url: "/me.png", width: 1200, height: 630, alt: "Dev Borah (Bitupan Borah), Software Developer" }],
     card: "summary_large_image",
     site: "@bitzzdev",
     creator: "@bitzzdev",
