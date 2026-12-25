@@ -284,14 +284,16 @@ export async function getWritingPost(slug: string): Promise<WritingPost | null> 
             }
             return post;
           }
+          // Post not found in DNS - return null, don't fall through to Substack
+          return null;
         }
       }
     } catch {
-      // Fall through to Substack
+      // DNS unavailable, fall through to Substack below
     }
   }
 
-  // Fall back to Substack directly by slug (no need to load all posts)
+  // DNS unavailable - try Substack directly by slug (no need to load all posts)
   try {
     const full = await (await import('./substack-post')).fetchSubstackPost(slug);
     if (full) {
