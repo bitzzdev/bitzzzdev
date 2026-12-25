@@ -32,10 +32,22 @@ export async function fetchSubstackPost(slug: string): Promise<{
   }
 }
 
+function titleCase(s: string): string {
+  return s
+    .split('-')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+}
+
 function parseSubstackPostPage(markdown: string, slug: string) {
-  // Extract title - first H1 after the title line
+  // Extract title - prefer the Title: field from r.jina.ai, then H1, then title-case the slug
+  const titleFromHeader = markdown.match(/^Title:\s*(.+)$/m);
   const titleMatch = markdown.match(/^# (.+)$/m);
-  const title = titleMatch ? titleMatch[1].trim() : slug;
+  const title = titleFromHeader
+    ? titleFromHeader[1].trim()
+    : titleMatch
+      ? titleMatch[1].trim()
+      : titleCase(slug);
 
   // Extract date
   const dateMatch = markdown.match(

@@ -392,7 +392,7 @@ export default async function Home() {
               <div className="am-section-head">
                 <span className="am-eyebrow">/WRITINGS</span>
                 <h2 className="am-h2" id="writings-heading">Writings ({writingPosts.length})</h2>
-                <p className="am-desc">Technical articles, project retrospectives, and engineering notes.</p>
+                <p className="am-desc">I write on health, mental health, computer science, and whatever else I find worth writing about.</p>
               </div>
               <div className="am-writings-preview">
                 {writingPosts.slice(0, 3).map((post) => (
