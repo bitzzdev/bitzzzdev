@@ -6,6 +6,13 @@ import SiteFooter from '@/components/SiteFooter';
 import JsonLd from '@/components/JsonLd';
 import { getWritingPosts, getWritingCategories } from '@/lib/content';
 
+function titleCase(slug: string): string {
+  return slug
+    .split('-')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+}
+
 export const metadata: Metadata = {
   title: 'Writings',
   description: 'Writings on health, mental health, computer science, and whatever else I find worth writing about.',
@@ -39,11 +46,11 @@ export default async function WritingsPage() {
         '@type': 'Blog',
         '@id': 'https://bitz.is-a.dev/writings#blog',
         name: 'Writings',
-        description: 'Technical writings, project postmortems, engineering notes, and thoughts on software development.',
+        description: 'Writings on health, mental health, computer science, and whatever else I find worth writing about.',
         blogPosts: visiblePosts.map(post => ({
           '@type': 'BlogPosting',
           '@id': `https://bitz.is-a.dev/writings/${post.slug}#post`,
-          headline: post.title,
+          headline: post.title || titleCase(post.slug),
           description: post.description,
           datePublished: post.date,
           keywords: post.tags.join(', '),
@@ -116,7 +123,7 @@ export default async function WritingsPage() {
                       {post.readingTime && <span className="writing-card__read-time">{post.readingTime}</span>}
                     </div>
                     <h2 className="writing-card__title">
-                      <Link href={`/writings/${post.slug}`}>{post.title}</Link>
+                      <Link href={`/writings/${post.slug}`}>{post.title || titleCase(post.slug)}</Link>
                     </h2>
                     {post.description && <p className="writing-card__desc">{post.description}</p>}
                     {post.tags.length > 0 && (
