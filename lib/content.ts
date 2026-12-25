@@ -106,7 +106,7 @@ export async function getGalleryImages(): Promise<GalleryImage[]> {
   try {
     const res = await fetch(`${process.env.DNS_DEPLOYMENT_URL}/gallery.json`, {
       headers: { Accept: 'application/json' },
-      cache: 'no-store',
+      next: { revalidate: 3600, tags: ['gallery'] },
     });
     if (!res.ok) return [];
     const data = await res.json();
@@ -172,7 +172,7 @@ export async function getWritingPosts(publishedOnly = true): Promise<WritingPost
     try {
       const res = await fetch(`${process.env.DNS_DEPLOYMENT_URL}/writings.json`, {
         headers: { Accept: 'application/json' },
-        cache: 'no-store',
+        next: { revalidate: 3600, tags: ['writings'] },
       });
       if (res.ok) {
         const data = await res.json();
@@ -253,26 +253,65 @@ export async function getWritingCategories(publishedOnly = true): Promise<Writin
 }
 
 /**
- * Get a single writing post by slug (from DNS)
+ * Get a single writing post by slug.
+ *
+ * Fetches the writings index (cached) and finds the post by slug directly,
+ * avoiding loading all posts into memory. For Substack posts, fetches the
+ * full content from Substack (also cached).
  */
 export async function getWritingPost(slug: string): Promise<WritingPost | null> {
-  const posts = await getWritingPosts();
-  const post = posts.find(p => p.slug === slug);
-  if (!post) return null;
-
-  // If this is a Substack post (has external url), fetch full content
-  if (post.url && post.url.includes("substack.com")) {
+  // Try DNS deployment first (primary source, cached)
+  if (process.env.DNS_ENV && process.env.DNS_DEPLOYMENT_URL) {
     try {
-      const full = await (await import('./substack-post')).fetchSubstackPost(slug);
-      if (full) {
-        return { ...post, title: full.title, content: full.content, description: full.description ?? post.description, date: full.date };
+      const res = await fetch(`${process.env.DNS_DEPLOYMENT_URL}/writings.json`, {
+        headers: { Accept: 'application/json' },
+        next: { revalidate: 3600, tags: ['writings'] },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && Array.isArray(data.posts)) {
+          const post = (data.posts as WritingPost[]).find(p => p.slug === slug);
+          if (post) {
+            if (post.url && post.url.includes("substack.com")) {
+              try {
+                const full = await (await import('./substack-post')).fetchSubstackPost(slug);
+                if (full) {
+                  return { ...post, title: full.title, content: full.content, description: full.description ?? post.description, date: full.date };
+                }
+              } catch {
+                // Fall back to feed data
+              }
+            }
+            return post;
+          }
+        }
       }
     } catch {
-      // Fall back to feed data
+      // Fall through to Substack
     }
   }
 
-  return post;
+  // Fall back to Substack directly by slug (no need to load all posts)
+  try {
+    const full = await (await import('./substack-post')).fetchSubstackPost(slug);
+    if (full) {
+      return {
+        slug,
+        title: full.title,
+        description: full.description,
+        category: 'substack',
+        tags: ['substack'],
+        date: full.date,
+        published: true,
+        content: full.content,
+        url: `https://bitzzdev.substack.com/p/${slug}`,
+      };
+    }
+  } catch {
+    // Substack unavailable
+  }
+
+  return null;
 }
 
 /**

@@ -19,6 +19,7 @@ export async function fetchSubstackPost(slug: string): Promise<{
     const res = await fetch(`https://r.jina.ai/${postUrl}`, {
       headers,
       signal: AbortSignal.timeout(15000),
+      next: { revalidate: 3600, tags: ['substack-post'] },
     });
     if (!res.ok) {
       console.warn(`Substack post proxy returned ${res.status} for ${slug}`);
