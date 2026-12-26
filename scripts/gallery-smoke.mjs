@@ -217,18 +217,12 @@ test('the shared footer and license notices show the current year', async () => 
   }
 });
 
-test('same-title articles get distinct previews and unknown pages cannot render cards', async () => {
-  const hashes = new Set();
+test('writings pages use static OG image and unknown share paths return 404', async () => {
   for (const { slug } of posts) {
     const html = await page('/writings/' + slug);
-    const path = '/share/writings/' + slug;
-    assert.ok(html.includes('https://bitz.is-a.dev' + path));
-    const response = await fetch(site + path);
-    assert.equal(response.status, 200);
-    assert.equal(response.headers.get('content-type'), 'image/png');
-    hashes.add(Buffer.from(await response.arrayBuffer()).toString('base64'));
+    assert.ok(html.includes('https://bitz.is-a.dev/me.png'));
   }
-  assert.equal(hashes.size, 2);
+  // Dynamic share-image routes are removed; any /share/ path returns 404.
   assert.equal((await fetch(site + '/share/writings/missing')).status, 404);
 });
 
