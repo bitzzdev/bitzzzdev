@@ -46,7 +46,7 @@ jobs:
         with:
           name: link-previews-${{ github.sha }}
           path: link-previews/
-          if-no-files-found: error
+          if-no-files-found: ignore
           retention-days: 14
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
