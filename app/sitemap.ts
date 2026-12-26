@@ -30,7 +30,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       if (seen.has(repo.name)) continue;
       seen.add(repo.name);
       const url = site + "/repos/" + encodeURIComponent(repo.name);
-      entries.push({ url, ...modified(repo.lastActivity), images: [url + "/opengraph-image"] });
+      entries.push({ url, ...modified(repo.lastActivity), images: ["https://bitz.is-a.dev/me.png"] });
     }
   }
   if (images.status === "fulfilled") {

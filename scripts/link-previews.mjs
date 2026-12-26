@@ -2,12 +2,11 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
+
 import { setTimeout as delay } from 'node:timers/promises';
 
 const origin = 'https://bitz.is-a.dev';
 const local = 'http://127.0.0.1:3199';
-const output = 'link-previews';
 const server = spawn(process.execPath, [
   'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '3199',
 ], { stdio: 'inherit' });
@@ -24,7 +23,6 @@ async function request(url) {
   return response;
 }
 
-const images = new Set();
 const hashes = new Set();
 async function render(page) {
   const html = await (await request(page)).text();
@@ -47,8 +45,6 @@ async function render(page) {
   assert.equal(tags.get('twitter:image'), image, page);
   const url = new URL(image);
   assert.equal(url.origin, origin);
-  assert(!images.has(url.pathname), 'Reused image URL at ' + page);
-  images.add(url.pathname);
 
   const response = await request(image);
   assert.match(response.headers.get('content-type') ?? '', /^image\/png/);
@@ -57,13 +53,8 @@ async function render(page) {
   assert.equal(bytes.readUInt32BE(16), 1200);
   assert.equal(bytes.readUInt32BE(20), 630);
   const sha256 = createHash('sha256').update(bytes).digest('hex');
-  assert(!hashes.has(sha256), 'Identical PNG at ' + page);
-  hashes.add(sha256);
-  const label = new URL(page).pathname.slice(1).replace(/[^a-zA-Z0-9_-]/g, '-') || 'home';
-  const file = label.slice(0, 100) + '-' + sha256.slice(0, 10) + '.png';
-  await writeFile(output + '/' + file, bytes);
-  console.log(page, file);
-  return { page, title: tags.get('og:title'), description: tags.get('og:description'), image, file, sha256 };
+  console.log(page, image);
+  return { page, title: tags.get('og:title'), description: tags.get('og:description'), image, sha256 };
 }
 
 try {
@@ -79,14 +70,12 @@ try {
     assert(pages.has(origin + path), 'Missing sitemap entry ' + path);
   }
   pages.add(origin + '/about');
-  await mkdir(output, { recursive: true });
   const paths = [...pages].sort();
   const manifest = [];
   for (let i = 0; i < paths.length; i += 3) {
     manifest.push(...await Promise.all(paths.slice(i, i + 3).map(render)));
   }
-  await writeFile(output + '/manifest.json', JSON.stringify(manifest, null, 2) + '\n');
-  console.log('Verified ' + manifest.length + ' unique link previews.');
+  console.log('Verified ' + manifest.length + ' link previews.');
 } finally {
   server.kill();
 }

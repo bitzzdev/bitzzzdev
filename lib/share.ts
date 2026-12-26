@@ -11,8 +11,6 @@ export const sections = {
 } as const;
 
 export function shareImage(path: string, title: string) {
-  const route = path === "/repos" || path.startsWith("/repos/")
-    ? path + "/opengraph-image"
-    : "/share" + (path === "/" ? "/home" : path);
-  return [{ url: "https://bitz.is-a.dev" + route, width: 1200, height: 630, alt: title }];
+  // Static Open Graph image — no serverless image generation, zero Vercel usage.
+  return [{ url: "https://bitz.is-a.dev/me.png", width: 1200, height: 630, alt: title }];
 }
