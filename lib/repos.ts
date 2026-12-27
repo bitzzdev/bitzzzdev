@@ -1,8 +1,5 @@
 // Unified repository data layer for bitz.is-a.dev/repos.
 // Use the organization for public repository discovery and repository browsing.
-import fs from 'fs';
-import path from 'path';
-
 export const GITHUB_USER = "bitzzdev";
 const GITHUB_ACCOUNTS = [GITHUB_USER];
 export const GITLAB_NAMESPACE: string = process.env.GITLAB_NAMESPACE ?? "bitzzdev";
@@ -233,11 +230,15 @@ function fromGithub(r: GithubApiRepo, account: string): RepoSummary {
 }
 
 export async function listGithub(): Promise<GithubResult> {
+  // fs/path are Node.js built-ins; import dynamically so this module stays
+  // importable from edge-runtime API routes as well as server components.
+  const fs = await import('fs');
+  const path = await import('path');
   // Read from build-time cached file first (zero runtime fetch / CPU fluid)
-  const localReposPath = path.join(process.cwd(), 'public', 'content', 'repos.json');
+  const localReposPath = path.default.join(process.cwd(), 'public', 'content', 'repos.json');
   try {
-    if (fs.existsSync(localReposPath)) {
-      const data = JSON.parse(fs.readFileSync(localReposPath, 'utf-8'));
+    if (fs.default.existsSync(localReposPath)) {
+      const data = JSON.parse(fs.default.readFileSync(localReposPath, 'utf-8'));
       if (data && Array.isArray(data.repos)) {
         return { repos: data.repos as RepoSummary[], liveAccounts: [GITHUB_USER] };
       }
