@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import { shareImage, sections } from "@/lib/share";
 import type { Metadata } from "next";
 import { getAllRepos, allTopics, nowMs, GITHUB_USER } from "@/lib/repos";
@@ -32,7 +34,26 @@ export const metadata: Metadata = {
 };
 
 export default async function ReposPage() {
-  const { repos, githubOk, degraded } = await getAllRepos();
+  // Read from build-time cached file first (zero runtime fetch / CPU fluid)
+  let reposData: Awaited<ReturnType<typeof getAllRepos>>;
+  const cachePath = path.join(process.cwd(), 'public', 'content', 'repos.json');
+  try {
+    if (fs.existsSync(cachePath)) {
+      const cached = JSON.parse(fs.readFileSync(cachePath, 'utf-8'));
+      reposData = {
+        repos: cached.repos || [],
+        source: 'github',
+        githubOk: true,
+        githubLiveAccounts: [GITHUB_USER],
+        degraded: false,
+      };
+    } else {
+      throw new Error('no cache');
+    }
+  } catch {
+    reposData = await getAllRepos();
+  }
+  const { repos, githubOk, degraded } = reposData;
   const topics = allTopics(repos);
   const now = nowMs();
 
