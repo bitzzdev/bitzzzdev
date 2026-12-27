@@ -19,10 +19,10 @@ interface GalleryImageProps {
 interface GalleryGridProps {
   images: GalleryImageProps[];
   categories: Array<{ name: string; count: number }>;
+  now: number;
 }
 
-export default function GalleryGrid({ images, categories }: GalleryGridProps) {
-  const now = Date.now();
+export default function GalleryGrid({ images, categories, now }: GalleryGridProps) {
   const [activeCategory, setActiveCategory] = useState<string>('all');
 
   const filteredImages = useMemo(() => {

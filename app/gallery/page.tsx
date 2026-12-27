@@ -6,6 +6,7 @@ import SiteFooter from '@/components/SiteFooter';
 import JsonLd from '@/components/JsonLd';
 import GalleryGrid from '@/components/GalleryGrid';
 import { getGalleryImages, getGalleryCategories, dnsUrl } from '@/lib/content';
+import { nowMs } from '@/lib/repos';
 
 const galleryDescription = 'Photos, screenshots, and diagrams from my projects and experiments.';
 
@@ -96,7 +97,7 @@ export default async function GalleryPage() {
               </p>
             </div>
 
-            <GalleryGrid images={visibleImages} categories={categories} />
+            <GalleryGrid images={visibleImages} categories={categories} now={nowMs()} />
           </div>
         </section>
       </main>
