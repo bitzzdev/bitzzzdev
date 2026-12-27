@@ -57,11 +57,11 @@ export function ContributionGraph(initial: ContributionGraphProps) {
     >
       <div className="am-inner" style={{ paddingBottom: 32 }}>
         <div className="am-section-head">
+          <LastFetchedTag />
           <span className="am-eyebrow">/ACTIVITY</span>
           <h2 className="am-h2" id="contribution-heading">
             Contribution Graph
           </h2>
-          <LastFetchedTag />
         </div>
         <div style={{ paddingInline: "var(--text-inset)" }}>
           <DevGraph
