@@ -1486,7 +1486,8 @@ body {
 .repo-tag--more { color: var(--text-50); }
 
 .last-fetched-tag {
-  display: inline-block;
+  display: block;
+  width: fit-content;
   font-size: 11px;
   text-transform: uppercase;
   background: var(--border-faint);
