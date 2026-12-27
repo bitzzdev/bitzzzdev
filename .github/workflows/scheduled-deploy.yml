@@ -1,0 +1,53 @@
+name: Scheduled Content Deploy
+
+on:
+  schedule:
+    - cron: "0 0 * * 0"   # Weekly, Sundays 00:00 UTC
+  workflow_dispatch:        # Manual trigger
+
+permissions:
+  contents: write
+
+jobs:
+  check-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Check for content changes
+        id: check
+        env:
+          DNS_DEPLOYMENT_URL: https://dns-umber.vercel.app
+        run: |
+          if node scripts/scheduled-check.mjs; then
+            echo "changed=false" >> $GITHUB_OUTPUT
+          else
+            echo "changed=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Commit state file if changes detected
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          git config user.name "bitzzzdev"
+          git config user.email "bitzzzdev@gmail.com"
+          git add content-state.json
+          git commit -m "chore: update content state after scheduled check" || true
+          git push origin HEAD || true
+
+      - name: Trigger Vercel production deployment
+        if: steps.check.outputs.changed == 'true'
+        env:
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          echo "Triggering Vercel production deployment..."
+          curl -X POST "$VERCEL_DEPLOY_HOOK_URL"
+          echo ""
+          echo "Deploy triggered."
