@@ -1,5 +1,8 @@
 // Unified repository data layer for bitz.is-a.dev/repos.
 // Use the organization for public repository discovery and repository browsing.
+import fs from 'fs';
+import path from 'path';
+
 export const GITHUB_USER = "bitzzdev";
 const GITHUB_ACCOUNTS = [GITHUB_USER];
 export const GITLAB_NAMESPACE: string = process.env.GITLAB_NAMESPACE ?? "bitzzdev";
@@ -230,6 +233,17 @@ function fromGithub(r: GithubApiRepo, account: string): RepoSummary {
 }
 
 export async function listGithub(): Promise<GithubResult> {
+  // Read from build-time cached file first (zero runtime fetch / CPU fluid)
+  const localReposPath = path.join(process.cwd(), 'public', 'content', 'repos.json');
+  try {
+    if (fs.existsSync(localReposPath)) {
+      const data = JSON.parse(fs.readFileSync(localReposPath, 'utf-8'));
+      if (data && Array.isArray(data.repos)) {
+        return { repos: data.repos as RepoSummary[], liveAccounts: [GITHUB_USER] };
+      }
+    }
+  } catch { /* fall through to GitHub API fetch below */ }
+
   const repos: RepoSummary[] = [];
   for (let page = 1; ; page++) {
     const { ok, body } = await fetchJson(

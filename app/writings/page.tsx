@@ -5,6 +5,7 @@ import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import JsonLd from '@/components/JsonLd';
 import { getWritingPosts, getWritingCategories } from '@/lib/content';
+import { relTime, nowMs } from '@/lib/repos';
 
 function titleCase(slug: string): string {
   return slug
@@ -38,6 +39,7 @@ export default async function WritingsPage() {
   const categories = await getWritingCategories();
 
   const visiblePosts = posts.filter(p => !p.hidden && !p.slug.startsWith('.'));
+  const now = nowMs();
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -119,6 +121,7 @@ export default async function WritingsPage() {
                   >
                     <div className="writing-card__meta">
                       <time dateTime={post.date}>{new Date(post.date).toLocaleDateString()}</time>
+                      <span className="writing-card__updated">Updated {relTime(post.date, now)}</span>
                       <span className="writing-card__category">{post.category}</span>
                       {post.readingTime && <span className="writing-card__read-time">{post.readingTime}</span>}
                     </div>
