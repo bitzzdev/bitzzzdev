@@ -9,6 +9,7 @@ import SiteFooter from '@/components/SiteFooter';
 import JsonLd from '@/components/JsonLd';
 import LicenseHeader from '@/components/LicenseHeader';
 import LicenseReturnLink from '@/components/LicenseReturnLink';
+import LastFetchedTag from '@/components/LastFetchedTag';
 import { getWritingPost, getWritingPosts } from '@/lib/content';
 
 interface WritingPostPageProps {
@@ -148,6 +149,7 @@ export default async function WritingPostPage({ params }: WritingPostPageProps) 
         <section className="am-section writing-post-page" aria-labelledby="post-title">
           <div className="am-inner">
             <article className="writing-article">
+              <LastFetchedTag />
               <LicenseHeader
                 category="/WRITINGS"
                 title={displayTitle}

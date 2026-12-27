@@ -4,6 +4,7 @@ import { shareImage, sections } from "@/lib/share";
 import type { Metadata } from "next";
 import { getAllRepos, allTopics, nowMs, GITHUB_USER } from "@/lib/repos";
 import ReposExplorer from "@/components/ReposExplorer";
+import LastFetchedTag from "@/components/LastFetchedTag";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import JsonLd from "@/components/JsonLd";
@@ -104,6 +105,7 @@ export default async function ReposPage() {
         <section className="am-section repos-page" aria-labelledby="repos-heading">
           <div className="am-inner">
             <div className="am-section-head">
+              <LastFetchedTag />
               <span className="am-eyebrow">/SOURCE</span>
               <h1 className="am-h2" id="repos-heading">
                 Public repositories ({repos.length})
@@ -112,7 +114,6 @@ export default async function ReposPage() {
                 Repositories from the bitzzdev GitHub organization. Open any repository to browse its code,
                 README, commits, branches, and tags right here.
               </p>
-              <span className="am-section-updated">Last updated {new Date(now).toLocaleDateString()}</span>
               <div className="repos-source-links">
                 <span className="repos-source-item">
                   <span className={`repos-dot${githubOk ? " is-live" : ""}`} aria-hidden="true" />

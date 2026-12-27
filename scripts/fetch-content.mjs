@@ -25,6 +25,22 @@ function titleCase(s) {
   return s.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
 
+/**
+ * Extract the real publish date from Substack content.
+ * Tries ISO format (Published Time: 2026-12-26T09:16:35+00:00),
+ * then "Day, DD Mon YYYY" GMT format, falls back to undefined.
+ */
+function extractPublishDate(text) {
+  if (!text) return undefined;
+  // ISO format: Published Time: 2026-12-26T09:16:35+00:00
+  const isoMatch = text.match(/(\d{4}-\d{2}-\d{2})T\d{2}:\d{2}:\d{2}/);
+  if (isoMatch) return isoMatch[1];
+  // GMT format: Mon, 26 Dec 2026 09:16:35 GMT
+  const gmtMatch = text.match(/(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{2}:\d{2}:\d{2} GMT/);
+  if (gmtMatch) return new Date(gmtMatch[0]).toISOString().slice(0, 10);
+  return undefined;
+}
+
 /** Fetch the Substack feed (via r.jina.ai reader proxy) and return post metadata. */
 async function fetchSubstackPosts() {
   const SUBSTACK_BASE = 'https://bitzzdev.substack.com';
@@ -44,8 +60,8 @@ async function fetchSubstackPosts() {
     const url = titleMatch[2].trim();
     const descMatch = block.match(/\]\([^)]+\)\n\n([\s\S]*?)\n\n\[https?/);
     const description = descMatch ? descMatch[1].trim() : undefined;
-    const dateMatch = block.match(/(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{2}:\d{2}:\d{2} GMT/);
-    const date = dateMatch ? new Date(dateMatch[0]).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
+    // Prefer the real publish date from the description, fall back to GMT, then today
+    const date = extractPublishDate(description) || extractPublishDate(block) || new Date().toISOString().slice(0, 10);
     const id = url.replace(/^https?:\/\/[^/]+\//, '').replace(/^p\//, '').replace(/\/$/, '') || url;
     posts.push({ id, title, description, date, url });
   }
@@ -64,8 +80,8 @@ async function fetchSubstackPost(slug) {
   const titleFromHeader = text.match(/^Title:\s*(.+)$/m);
   const titleMatch = text.match(/^# (.+)$/m);
   const title = titleFromHeader ? titleFromHeader[1].trim() : titleMatch ? titleMatch[1].trim() : titleCase(slug);
-  const dateMatch = text.match(/(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4}/);
-  const date = dateMatch ? new Date(dateMatch[0]).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
+  // Prefer real publish date from content, fall back to GMT regex, then today
+  const date = extractPublishDate(text) || extractPublishDateFromGMT(text) || new Date().toISOString().slice(0, 10);
   const lines = text.split('\n');
   const contentLines = lines.filter(line =>
     !line.startsWith('URL Source:') &&
@@ -77,6 +93,12 @@ async function fetchSubstackPost(slug) {
   const descMatch = content.match(/^([^\n]{10,300})$/m);
   const description = descMatch ? descMatch[1].trim() : undefined;
   return { title, content, description, date };
+}
+
+function extractPublishDateFromGMT(text) {
+  const gmtMatch = text.match(/(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{2}:\d{2}:\d{2} GMT/);
+  if (gmtMatch) return new Date(gmtMatch[0]).toISOString().slice(0, 10);
+  return undefined;
 }
 
 async function main() {

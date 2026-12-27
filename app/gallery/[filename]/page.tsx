@@ -7,6 +7,7 @@ import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import JsonLd from '@/components/JsonLd';
 import GalleryImageZoom from '@/components/GalleryImageZoom';
+import LastFetchedTag from '@/components/LastFetchedTag';
 import { getGalleryImage, getGalleryImages, dnsUrl } from '@/lib/content';
 
 interface GalleryImagePageProps {
@@ -117,6 +118,7 @@ export default async function GalleryImagePage({ params }: GalleryImagePageProps
             </nav>
 
             <article className="gallery-image-article">
+              <LastFetchedTag />
               <header className="gallery-image-header">
                 <span className="gallery-image-category">{image.category}</span>
                 <h1 id="image-title" className="gallery-image-title">{image.title}</h1>

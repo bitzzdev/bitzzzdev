@@ -5,6 +5,7 @@ import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import JsonLd from '@/components/JsonLd';
 import GalleryGrid from '@/components/GalleryGrid';
+import LastFetchedTag from '@/components/LastFetchedTag';
 import { getGalleryImages, getGalleryCategories, dnsUrl } from '@/lib/content';
 
 const galleryDescription = 'Photos, screenshots, and diagrams from my projects and experiments.';
@@ -88,13 +89,13 @@ export default async function GalleryPage() {
         <section className="am-section gallery-page" aria-labelledby="gallery-heading">
           <div className="am-inner">
             <div className="am-section-head">
+              <LastFetchedTag />
               <span className="am-eyebrow">/VISUAL</span>
               <h1 className="am-h2" id="gallery-heading">Gallery</h1>
               <p className="am-desc">
                 {galleryDescription}{' '}
                 {visibleImages.length} images across {categories.length} categories.
               </p>
-              <span className="am-section-updated">Last updated {new Date().toLocaleDateString()}</span>
             </div>
 
             <GalleryGrid images={visibleImages} categories={categories} />

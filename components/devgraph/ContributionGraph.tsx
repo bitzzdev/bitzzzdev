@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import LastFetchedTag from "@/components/LastFetchedTag";
 import DevGraph from "@bitzzdev/devshowoff";
 
 interface ContributionGraphProps {
@@ -60,13 +61,7 @@ export function ContributionGraph(initial: ContributionGraphProps) {
           <h2 className="am-h2" id="contribution-heading">
             Contribution Graph
           </h2>
-          <p className="am-desc">
-            {period.reduce((sum, point) => sum + point.value, 0)} contributions by
-            @bitzzzdev
-            <br />
-            {period[0].date} – {data[data.length - 1].date}
-            {archived && " · Snapshot (recent counts may be unavailable)"}
-          </p>
+          <LastFetchedTag />
         </div>
         <div style={{ paddingInline: "var(--text-inset)" }}>
           <DevGraph

@@ -5,7 +5,7 @@ import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import JsonLd from '@/components/JsonLd';
 import { getWritingPosts, getWritingCategories } from '@/lib/content';
-import { nowMs } from '@/lib/repos';
+import LastFetchedTag from '@/components/LastFetchedTag';
 
 function titleCase(slug: string): string {
   return slug
@@ -78,13 +78,13 @@ export default async function WritingsPage() {
         <section className="am-section writings-page" aria-labelledby="writings-heading">
           <div className="am-inner">
             <div className="am-section-head">
+              <LastFetchedTag />
               <span className="am-eyebrow">/WRITINGS</span>
               <h1 className="am-h2" id="writings-heading">Writings</h1>
               <p className="am-desc">
                 Writings on health, mental health, computer science, and whatever else I find worth writing about.
                 {visiblePosts.length} posts across {categories.length} categories.
               </p>
-              <span className="am-section-updated">Last updated {new Date(nowMs()).toLocaleDateString()}</span>
             </div>
 
             {categories.length > 0 && (

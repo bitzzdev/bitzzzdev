@@ -1484,6 +1484,20 @@ body {
 }
 
 .repo-tag--more { color: var(--text-50); }
+
+.last-fetched-tag {
+  display: inline-block;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--accent-text);
+  text-transform: uppercase;
+  font-weight: 600;
+  margin: 0 0 12px;
+  padding: 4px 10px;
+  border: 1px solid var(--accent-text);
+  border-radius: 4px;
+  background: var(--tag-bg, transparent);
+}
 .repo-tag--default { color: var(--accent-text); background: var(--text); border-color: var(--text); }
 
 .repo-card__meta {

@@ -25,6 +25,7 @@ import SiteFooter from "@/components/SiteFooter";
 import CopyButton from "@/components/CopyButton";
 import BranchPicker from "@/components/BranchPicker";
 import JsonLd from "@/components/JsonLd";
+import LastFetchedTag from '@/components/LastFetchedTag';
 import {
   OverviewTab,
   FilesTab,
@@ -170,6 +171,7 @@ export default async function RepoDetailPage({ params, searchParams }: PageParam
             </nav>
 
             {/* Repo header */}
+              <LastFetchedTag />
             <div className="repo-head">
               <div className="repo-head__title-row">
                 <h1 className="repo-head__name" id="repo-title">
