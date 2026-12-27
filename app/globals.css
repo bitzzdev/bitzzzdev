@@ -1486,17 +1486,14 @@ body {
 .repo-tag--more { color: var(--text-50); }
 
 .last-fetched-tag {
-  display: inline-block;
+  display: block;
   font-size: 11px;
-  letter-spacing: 0.14em;
-  color: var(--bg);
   text-transform: uppercase;
-  font-weight: 700;
-  margin: 0 0 16px;
-  padding: 5px 12px;
-  border-radius: 3px;
-  border: 1px solid var(--border-active);
-  background: var(--accent-text);
+  background: var(--border-faint);
+  padding: 2px 8px;
+  color: var(--text);
+  white-space: nowrap;
+  margin-bottom: 12px;
 }
 .repo-tag--default { color: var(--accent-text); background: var(--text); border-color: var(--text); }
 
