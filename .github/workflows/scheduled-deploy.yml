@@ -22,6 +22,9 @@ jobs:
         with:
           node-version: 20
 
+      - name: Install Vercel CLI
+        run: npm install -g vercel@latest
+
       - name: Check for content changes
         id: check
         env:
@@ -42,12 +45,11 @@ jobs:
           git commit -m "chore: update content state after scheduled check" || true
           git push origin HEAD || true
 
-      - name: Trigger Vercel production deployment
+      - name: Deploy to Vercel production
         if: steps.check.outputs.changed == 'true'
         env:
-          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
-          echo "Triggering Vercel production deployment..."
-          curl -X POST "$VERCEL_DEPLOY_HOOK_URL"
-          echo ""
-          echo "Deploy triggered."
+          echo "Deploying to Vercel production..."
+          vercel deploy --prod --scope bitzzzdev --token "$VERCEL_TOKEN"
+          echo "Production deployment complete."
