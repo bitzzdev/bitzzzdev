@@ -112,6 +112,7 @@ export default async function ReposPage() {
                 Repositories from the bitzzdev GitHub organization. Open any repository to browse its code,
                 README, commits, branches, and tags right here.
               </p>
+              <span className="am-section-updated">Last updated {new Date(now).toLocaleDateString()}</span>
               <div className="repos-source-links">
                 <span className="repos-source-item">
                   <span className={`repos-dot${githubOk ? " is-live" : ""}`} aria-hidden="true" />

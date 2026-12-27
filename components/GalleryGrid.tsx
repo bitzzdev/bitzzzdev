@@ -1,7 +1,6 @@
 "use client";
 
 import { galleryPath } from "@/lib/gallery-path";
-import { relTime } from "@/lib/repos";
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import GalleryImage from '@/components/GalleryImage';
@@ -19,10 +18,9 @@ interface GalleryImageProps {
 interface GalleryGridProps {
   images: GalleryImageProps[];
   categories: Array<{ name: string; count: number }>;
-  now: number;
 }
 
-export default function GalleryGrid({ images, categories, now }: GalleryGridProps) {
+export default function GalleryGrid({ images, categories }: GalleryGridProps) {
   const [activeCategory, setActiveCategory] = useState<string>('all');
 
   const filteredImages = useMemo(() => {
@@ -89,7 +87,6 @@ export default function GalleryGrid({ images, categories, now }: GalleryGridProp
                 <span className="gallery-meta">
                   <span className="gallery-category-tag">{img.category}</span>
                   <time dateTime={img.date}>{new Date(img.date).toLocaleDateString()}</time>
-                  <span className="gallery-updated">Updated {relTime(img.date, now)}</span>
                 </span>
               </figcaption>
             </figure>

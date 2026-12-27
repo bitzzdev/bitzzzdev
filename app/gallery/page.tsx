@@ -6,7 +6,6 @@ import SiteFooter from '@/components/SiteFooter';
 import JsonLd from '@/components/JsonLd';
 import GalleryGrid from '@/components/GalleryGrid';
 import { getGalleryImages, getGalleryCategories, dnsUrl } from '@/lib/content';
-import { nowMs } from '@/lib/repos';
 
 const galleryDescription = 'Photos, screenshots, and diagrams from my projects and experiments.';
 
@@ -95,9 +94,10 @@ export default async function GalleryPage() {
                 {galleryDescription}{' '}
                 {visibleImages.length} images across {categories.length} categories.
               </p>
+              <span className="am-section-updated">Last updated {new Date().toLocaleDateString()}</span>
             </div>
 
-            <GalleryGrid images={visibleImages} categories={categories} now={nowMs()} />
+            <GalleryGrid images={visibleImages} categories={categories} />
           </div>
         </section>
       </main>
