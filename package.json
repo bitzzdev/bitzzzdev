@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/fetch-content.mjs && next build",
     "previews": "node scripts/link-previews.mjs",
     "start": "next start",
     "lint": "eslint .",

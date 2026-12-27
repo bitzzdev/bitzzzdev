@@ -99,6 +99,15 @@ export function reorderTags(tagNames: string[]): void {
  * Always fetches from DNS - no local fallback, no Google Drive.
  */
 export async function getGalleryImages(): Promise<GalleryImage[]> {
+  // Read from build-time cached file first (zero runtime fetch / CPU fluid)
+  const localGalleryPath = path.join(process.cwd(), 'public', 'content', 'gallery.json');
+  try {
+    if (fs.existsSync(localGalleryPath)) {
+      const data = JSON.parse(fs.readFileSync(localGalleryPath, 'utf-8'));
+      if (data && Array.isArray(data.images)) return data.images as GalleryImage[];
+    }
+  } catch { /* fall through to DNS fetch below */ }
+
   if (!process.env.DNS_ENV || !process.env.DNS_DEPLOYMENT_URL) {
     console.warn('DNS_ENV or DNS_DEPLOYMENT_URL not set, returning empty gallery');
     return [];
@@ -167,6 +176,21 @@ export async function getGalleryImage(filename: string): Promise<GalleryImage | 
  * Always fetches from DNS - no local fallback, no Google Drive.
  */
 export async function getWritingPosts(publishedOnly = true): Promise<WritingPost[]> {
+  // Read from build-time cached file first (zero runtime fetch / CPU fluid)
+  const localWritingsPath = path.join(process.cwd(), 'public', 'content', 'writings.json');
+  try {
+    if (fs.existsSync(localWritingsPath)) {
+      const data = JSON.parse(fs.readFileSync(localWritingsPath, 'utf-8'));
+      if (data && Array.isArray(data.posts)) {
+        let posts = data.posts as WritingPost[];
+        if (publishedOnly) {
+          posts = posts.filter(p => p.published);
+        }
+        if (posts.length > 0) return posts;
+      }
+    }
+  } catch { /* fall through to DNS/Substack fetch below */ }
+
   // Try DNS deployment first (primary source)
   if (process.env.DNS_ENV && process.env.DNS_DEPLOYMENT_URL) {
     try {
@@ -260,6 +284,19 @@ export async function getWritingCategories(publishedOnly = true): Promise<Writin
  * full content from Substack (also cached).
  */
 export async function getWritingPost(slug: string): Promise<WritingPost | null> {
+  // Read from build-time cached file first (zero runtime fetch / CPU fluid)
+  const localWritingsPath = path.join(process.cwd(), 'public', 'content', 'writings.json');
+  try {
+    if (fs.existsSync(localWritingsPath)) {
+      const data = JSON.parse(fs.readFileSync(localWritingsPath, 'utf-8'));
+      if (data && Array.isArray(data.posts)) {
+        const post = (data.posts as WritingPost[]).find(p => p.slug === slug);
+        if (post) return post;
+        return null;
+      }
+    }
+  } catch { /* fall through to DNS/Substack fetch below */ }
+
   // Try DNS deployment first (primary source, cached)
   if (process.env.DNS_ENV && process.env.DNS_DEPLOYMENT_URL) {
     try {

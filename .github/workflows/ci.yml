@@ -37,7 +37,7 @@ jobs:
       - name: Build and render public link previews
         env:
           DNS_ENV: preview
-          DNS_DEPLOYMENT_URL: https://devdns.vercel.app
+          DNS_DEPLOYMENT_URL: https://dns-umber.vercel.app
         run: |
           npm run build
           npm run previews

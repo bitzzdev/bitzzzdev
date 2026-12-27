@@ -27,3 +27,6 @@ opencode_error.log
 /link-previews/
 
 /playwright-graph/
+
+# build-time generated content
+/public/content/
