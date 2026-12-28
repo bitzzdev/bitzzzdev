@@ -30,26 +30,37 @@ jobs:
         env:
           DNS_DEPLOYMENT_URL: https://dns-umber.vercel.app
         run: |
-          if node scripts/scheduled-check.mjs; then
-            echo "changed=false" >> $GITHUB_OUTPUT
-          else
-            echo "changed=true" >> $GITHUB_OUTPUT
-          fi
+          # Always exits 0; the real result is carried in the `status` output:
+          #   unchanged  -> all fetches OK, nothing new
+          #   changed    -> all fetches OK, new content (state staged in content-state.new.json)
+          #   failed     -> a content fetch failed; do not deploy, retry next run
+          node scripts/scheduled-check.mjs
 
-      - name: Commit state file if changes detected
-        if: steps.check.outputs.changed == 'true'
+      - name: Fail run when a content fetch failed
+        if: steps.check.outputs.status == 'failed'
         run: |
-          git config user.name "bitzzzdev"
-          git config user.email "bitzzzdev@gmail.com"
-          git add content-state.json
-          git commit -m "chore: update content state after scheduled check" || true
-          git push origin HEAD || true
+          echo "Content fetch failed; content-state.json was not updated."
+          echo "The next scheduled run will retry the fetch and deploy if content changed."
+          exit 1
 
       - name: Deploy to Vercel production
-        if: steps.check.outputs.changed == 'true'
+        if: steps.check.outputs.status == 'changed'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           echo "Deploying to Vercel production..."
           vercel deploy --prod --scope bitzzzdev --token "$VERCEL_TOKEN"
           echo "Production deployment complete."
+
+      - name: Commit state file after successful deploy
+        if: steps.check.outputs.status == 'changed' && success()
+        run: |
+          # Only persist the new content state now that production deployed successfully.
+          # If the deploy failed above, this step is skipped and the old state stays,
+          # so the next run re-detects the change and retries.
+          git config user.name "bitzzzdev"
+          git config user.email "bitzzzdev@gmail.com"
+          mv content-state.new.json content-state.json
+          git add content-state.json
+          git commit -m "chore: update content state after scheduled deploy" || true
+          git push origin HEAD || true

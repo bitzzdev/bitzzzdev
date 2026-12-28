@@ -2,14 +2,26 @@
  * Scheduled content change detection.
  *
  * Compares current content (Substack feed, DNS gallery/writings, DNS repo commits)
- * against the last known state stored in content-state.json. Exits with code 1
- * if changes are detected (workflow will then commit + deploy), code 0 otherwise.
+ * against the last known state stored in content-state.json.
+ *
+ * Outputs (via $GITHUB_OUTPUT):
+ *   status=unchanged   -> all fetches OK, no content changed
+ *   status=changed     -> all fetches OK, content changed (new state written to
+ *                         content-state.new.json; persisted by the workflow only
+ *                         after a successful deployment)
+ *   status=failed      -> one or more content fetches failed; state NOT updated so
+ *                         the next scheduled run retries
+ *
+ * Exit code is always 0 from this script; the workflow maps status to a red job
+ * on failure. content-state.json is intentionally NOT written here so a failed
+ * deployment or failed fetch leaves the old state intact for the next retry.
  */
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 
 const STATE_FILE = path.join(process.cwd(), 'content-state.json');
+const NEW_STATE_FILE = path.join(process.cwd(), 'content-state.new.json');
 const DNS_URL = process.env.DNS_DEPLOYMENT_URL || 'https://dns-umber.vercel.app';
 const SUBSTACK_FEED = 'https://r.jina.ai/https://bitzzdev.substack.com/feed';
 const DNS_REPO_API = 'https://api.github.com/repos/bitzzdev/dns/commits?per_page=1';
@@ -27,9 +39,26 @@ function readState() {
   }
 }
 
-function writeState(state) {
+function writeNewState(state) {
   state.lastCheck = new Date().toISOString();
-  fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 2) + '\n');
+  fs.writeFileSync(NEW_STATE_FILE, JSON.stringify(state, null, 2) + '\n');
+}
+
+function clearNewState() {
+  try {
+    fs.unlinkSync(NEW_STATE_FILE);
+  } catch {
+    // no stale temp file to clean
+  }
+}
+
+function setOutput(name, value) {
+  const out = process.env.GITHUB_OUTPUT;
+  if (out) {
+    fs.appendFileSync(out, `${name}=${value}\n`);
+  } else {
+    console.log(`::set-output name=${name}::${value}`);
+  }
 }
 
 async function fetchJSON(url, headers = {}) {
@@ -54,10 +83,6 @@ function checksum(obj) {
   return crypto.createHash('sha256').update(JSON.stringify(obj)).digest('hex');
 }
 
-function titleCase(s) {
-  return s.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
-}
-
 function parseSubstackFeed(text) {
   const posts = [];
   const postBlocks = text.split(/\n(?=### \[)/);
@@ -80,7 +105,9 @@ function parseSubstackFeed(text) {
 async function main() {
   const state = readState();
   let changed = false;
+  let fetchFailed = false;
   const reasons = [];
+  clearNewState();
 
   // --- 1. Check Substack writings ---
   try {
@@ -103,6 +130,7 @@ async function main() {
       console.log(`writings: no change (${posts.length} posts, latest: ${prev.latestSlug || 'none'})`);
     }
   } catch (e) {
+    fetchFailed = true;
     console.warn('writings check failed:', e.message);
   }
 
@@ -132,6 +160,7 @@ async function main() {
       console.log(`dns writings: ${postCount} posts`);
     }
   } catch (e) {
+    fetchFailed = true;
     console.warn('DNS content check failed:', e.message);
   }
 
@@ -150,15 +179,26 @@ async function main() {
       console.log(`dns repo: no change (${latestSha?.slice(0, 7) || 'none'})`);
     }
   } catch (e) {
+    fetchFailed = true;
     console.warn('dns repo commit check failed:', e.message);
   }
 
-  writeState(state);
+  // A fetch failure means we cannot trust the comparison, so do not persist
+  // any state. The workflow will mark the run red and the next run retries.
+  if (fetchFailed) {
+    setOutput('status', 'failed');
+    console.log('FETCH_FAILED: one or more content fetches failed; state not updated.');
+    process.exit(0);
+  }
 
   if (changed) {
+    setOutput('status', 'changed');
+    setOutput('reasons', reasons.join('; '));
+    writeNewState(state);
     console.log(`CHANGES DETECTED: ${reasons.join('; ')}`);
-    process.exit(1);
+    process.exit(0);
   } else {
+    setOutput('status', 'unchanged');
     console.log('No changes detected.');
     process.exit(0);
   }
@@ -166,5 +206,6 @@ async function main() {
 
 main().catch(e => {
   console.error('Fatal:', e.message);
-  process.exit(1);
+  setOutput('status', 'failed');
+  process.exit(0);
 });
