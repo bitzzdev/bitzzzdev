@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   check-and-deploy:
+    if: github.ref_name == 'ascii'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -28,7 +29,7 @@ jobs:
       - name: Check for content changes
         id: check
         env:
-          DNS_DEPLOYMENT_URL: https://dns-umber.vercel.app
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
         run: |
           # Always exits 0; the real result is carried in the `status` output:
           #   unchanged  -> all fetches OK, nothing new

@@ -3,6 +3,9 @@ import { galleryImageOrigin, galleryImagePath } from "./lib/gallery-images";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  outputFileTracingIncludes: {
+    "/*": ["./public/content/*.json"],
+  },
   transpilePackages: ["@bitzzdev/devshowoff"],
   images: {
     remotePatterns: [new URL(`${galleryImageOrigin}${galleryImagePath}**`)],

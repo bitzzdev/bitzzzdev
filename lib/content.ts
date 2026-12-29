@@ -1,5 +1,4 @@
 import { GalleryImage, WritingPost, CONTENT_DIRS, GalleryCategory, WritingCategory, TagConfig, ALLOWED_IMAGE_EXTS, MAX_FILE_SIZE } from './content-types';
-import { fetchSubstackPosts } from './substack';
 
 // Re-export constants for API routes
 export { ALLOWED_IMAGE_EXTS, MAX_FILE_SIZE, CONTENT_DIRS } from './content-types';
@@ -94,36 +93,16 @@ export function reorderTags(tagNames: string[]): void {
   saveTagConfig(reordered);
 }
 
-/**
- * Fetch gallery images from the DNS deployment.
- * Always fetches from DNS - no local fallback, no Google Drive.
- */
-export async function getGalleryImages(): Promise<GalleryImage[]> {
-  // Read from build-time cached file first (zero runtime fetch / CPU fluid)
-  const localGalleryPath = path.join(process.cwd(), 'public', 'content', 'gallery.json');
+function readPublicContent<T>(name: string): T | undefined {
   try {
-    if (fs.existsSync(localGalleryPath)) {
-      const data = JSON.parse(fs.readFileSync(localGalleryPath, 'utf-8'));
-      if (data && Array.isArray(data.images)) return data.images as GalleryImage[];
-    }
-  } catch { /* fall through to DNS fetch below */ }
-
-  if (!process.env.DNS_ENV || !process.env.DNS_DEPLOYMENT_URL) {
-    console.warn('DNS_ENV or DNS_DEPLOYMENT_URL not set, returning empty gallery');
-    return [];
-  }
-  try {
-    const res = await fetch(`${process.env.DNS_DEPLOYMENT_URL}/gallery.json`, {
-      headers: { Accept: 'application/json' },
-      next: { revalidate: 3600, tags: ['gallery'] },
-    });
-    if (!res.ok) return [];
-    const data = await res.json();
-    if (!data || !Array.isArray(data.images)) return [];
-    return data.images as GalleryImage[];
+    return JSON.parse(fs.readFileSync(path.join(process.cwd(), 'public', 'content', name), 'utf8')) as T;
   } catch {
-    return [];
+    return undefined;
   }
+}
+
+export async function getGalleryImages(): Promise<GalleryImage[]> {
+  return readPublicContent<{ images: GalleryImage[] }>('gallery.json')?.images ?? [];
 }
 
 /**
@@ -171,70 +150,9 @@ export async function getGalleryImage(filename: string): Promise<GalleryImage | 
   return images.find(img => img.filename === filename) ?? null;
 }
 
-/**
- * Fetch writing posts from the DNS deployment.
- * Always fetches from DNS - no local fallback, no Google Drive.
- */
 export async function getWritingPosts(publishedOnly = true): Promise<WritingPost[]> {
-  // Read from build-time cached file first (zero runtime fetch / CPU fluid)
-  const localWritingsPath = path.join(process.cwd(), 'public', 'content', 'writings.json');
-  try {
-    if (fs.existsSync(localWritingsPath)) {
-      const data = JSON.parse(fs.readFileSync(localWritingsPath, 'utf-8'));
-      if (data && Array.isArray(data.posts)) {
-        let posts = data.posts as WritingPost[];
-        if (publishedOnly) {
-          posts = posts.filter(p => p.published);
-        }
-        if (posts.length > 0) return posts;
-      }
-    }
-  } catch { /* fall through to DNS/Substack fetch below */ }
-
-  // Try DNS deployment first (primary source)
-  if (process.env.DNS_ENV && process.env.DNS_DEPLOYMENT_URL) {
-    try {
-      const res = await fetch(`${process.env.DNS_DEPLOYMENT_URL}/writings.json`, {
-        headers: { Accept: 'application/json' },
-        next: { revalidate: 3600, tags: ['writings'] },
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data && Array.isArray(data.posts) && data.posts.length > 0) {
-          let posts = data.posts as WritingPost[];
-          if (publishedOnly) {
-            posts = posts.filter(p => p.published);
-          }
-          if (posts.length > 0) return posts;
-        }
-      }
-    } catch {
-      // Fall through to Substack
-    }
-  }
-
-  // Fall back to Substack (bitzzdev.substack.com) via reader proxy
-  try {
-    const substackPosts = await fetchSubstackPosts();
-    if (substackPosts.length > 0) {
-      const posts: WritingPost[] = substackPosts.map((p) => ({
-        slug: p.id,
-        title: p.title,
-        description: p.description,
-        category: 'substack',
-        tags: ['substack'],
-        date: p.date,
-        published: true,
-        content: p.description ?? '',
-        url: p.url,
-      }));
-      return publishedOnly ? posts : posts;
-    }
-  } catch {
-    // Substack unavailable
-  }
-
-  return [];
+  const posts = readPublicContent<{ posts: WritingPost[] }>('writings.json')?.posts ?? [];
+  return publishedOnly ? posts.filter(post => post.published) : posts;
 }
 
 /**
@@ -276,89 +194,10 @@ export async function getWritingCategories(publishedOnly = true): Promise<Writin
     .sort((a, b) => a.order - b.order || b.count - a.count);
 }
 
-/**
- * Get a single writing post by slug.
- *
- * Fetches the writings index (cached) and finds the post by slug directly,
- * avoiding loading all posts into memory. For Substack posts, fetches the
- * full content from Substack (also cached).
- */
 export async function getWritingPost(slug: string): Promise<WritingPost | null> {
-  // Read from build-time cached file first (zero runtime fetch / CPU fluid)
-  const localWritingsPath = path.join(process.cwd(), 'public', 'content', 'writings.json');
-  try {
-    if (fs.existsSync(localWritingsPath)) {
-      const data = JSON.parse(fs.readFileSync(localWritingsPath, 'utf-8'));
-      if (data && Array.isArray(data.posts)) {
-        const post = (data.posts as WritingPost[]).find(p => p.slug === slug);
-        if (post) return post;
-        return null;
-      }
-    }
-  } catch { /* fall through to DNS/Substack fetch below */ }
-
-  // Try DNS deployment first (primary source, cached)
-  if (process.env.DNS_ENV && process.env.DNS_DEPLOYMENT_URL) {
-    try {
-      const res = await fetch(`${process.env.DNS_DEPLOYMENT_URL}/writings.json`, {
-        headers: { Accept: 'application/json' },
-        next: { revalidate: 3600, tags: ['writings'] },
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data && Array.isArray(data.posts)) {
-          const post = (data.posts as WritingPost[]).find(p => p.slug === slug);
-          if (post) {
-            if (post.url && post.url.includes("substack.com")) {
-              try {
-                const full = await (await import('./substack-post')).fetchSubstackPost(slug);
-                if (full) {
-                  return { ...post, title: full.title, content: full.content, description: full.description ?? post.description, date: full.date };
-                }
-              } catch {
-                // Fall back to feed data
-              }
-            }
-            return post;
-          }
-          // Post not found in DNS - return null, don't fall through to Substack
-          return null;
-        }
-      }
-    } catch {
-      // DNS unavailable, fall through to Substack below
-    }
-  }
-
-  // DNS unavailable - try Substack directly by slug (no need to load all posts)
-  try {
-    const full = await (await import('./substack-post')).fetchSubstackPost(slug);
-    if (full) {
-      return {
-        slug,
-        title: full.title,
-        description: full.description,
-        category: 'substack',
-        tags: ['substack'],
-        date: full.date,
-        published: true,
-        content: full.content,
-        url: `https://bitzzdev.substack.com/p/${slug}`,
-      };
-    }
-  } catch {
-    // Substack unavailable
-  }
-
-  return null;
+  return (await getWritingPosts(false)).find(post => post.slug === slug) ?? null;
 }
 
-/**
- * Normalize DNS gallery URL for serving from main portfolio public directory.
- * DNS serves static files at /public/images/, /public/json/, /public/mds/.
- * Prepends DNS deployment base URL to construct full absolute URLs.
- * Re-exported from ./dns-url so client components can import it without pulling in fs/path.
- */
 export { dnsUrl } from './dns-url'
 
 /**

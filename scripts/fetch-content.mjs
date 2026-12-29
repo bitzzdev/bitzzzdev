@@ -1,24 +1,13 @@
-/**
- * Build-time content fetcher.
- *
- * Clones the bitzzdev/dns asset repository at build time and reads
- * gallery.json from it. Copies gallery images into the portfolio's
- * public/gallery/ directory so they are served statically — no runtime
- * fetch calls, no serverless CPU fluid for content loading.
- *
- * Writings are still fetched from Substack at build time.
- * Safe to run in CI and locally. Network failures are warned, not fatal —
- * pages fall back to empty arrays so the build never breaks.
- */
 import fs from 'fs';
 import path from 'path';
-import { execSync } from 'child_process';
+import { execFileSync } from 'child_process';
 import os from 'os';
+import matter from 'gray-matter';
 
 const DNS_REPO = 'https://github.com/bitzzdev/dns.git';
-const DNS_REPO_BRANCH = 'prod';
+const DNS_REPO_BRANCH = process.env.DNS_REPO_BRANCH || 'prod';
 const OUT_DIR = path.join(process.cwd(), 'public', 'content');
-const GALLERY_PUBLIC_DIR = path.join(process.cwd(), 'public', 'gallery');
+const GALLERY_PUBLIC_DIR = path.join(process.cwd(), 'public', 'gallery-assets');
 
 async function fetchJSON(url) {
   const res = await fetch(url);
@@ -92,136 +81,85 @@ async function fetchSubstackPost(slug) {
   return { title, content, description, date };
 }
 
-/**
- * Clone the bitzzdev/dns repo into a temp directory and return the path.
- * Uses GITHUB_TOKEN if available (needed once the dns repo is private).
- */
-function isLocalDnsUrl(url) {
-  return url && !url.includes('vercel.app') && !url.includes('github.com') && !url.includes('gitlab.com');
+function cloneDnsRepo(destination) {
+  const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
+  // The repository is public. Use authenticated retry if its visibility changes.
+  const args = ['clone', '--quiet', '--depth', '1', '--branch', DNS_REPO_BRANCH, DNS_REPO, destination];
+  const options = { stdio: 'ignore', timeout: 120000 };
+  try {
+    execFileSync('git', args, options);
+  } catch {
+    if (!token) throw new Error(`Unable to clone bitzzdev/dns (${DNS_REPO_BRANCH})`);
+    try {
+      execFileSync('git', args, {
+        ...options,
+        env: {
+          ...process.env,
+          GIT_CONFIG_COUNT: '1',
+          GIT_CONFIG_KEY_0: 'http.https://github.com/.extraheader',
+          GIT_CONFIG_VALUE_0: `Authorization: Basic ${Buffer.from(`x-access-token:${token}`).toString('base64')}`,
+        },
+      });
+    } catch {
+      throw new Error(`Unable to clone bitzzdev/dns (${DNS_REPO_BRANCH}) with configured credentials`);
+    }
+  }
+  const sha = execFileSync('git', ['-C', destination, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  console.log(`Cloned bitzzdev/dns ${DNS_REPO_BRANCH} at ${sha}`);
 }
 
-function cloneDnsRepo() {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bitz-dns-'));
-  const auth = process.env.GH_TOKEN || process.env.GITHUB_TOKEN
-    ? `https://x-access-token:${process.env.GH_TOKEN || process.env.GITHUB_TOKEN}@github.com/bitzzdev/dns.git`
-    : DNS_REPO;
-  try {
-    execSync(`git clone --depth 1 --branch ${DNS_REPO_BRANCH} ${auth} ${tmpDir}`, {
-      stdio: 'pipe',
-      timeout: 120000,
-    });
-    console.log(`✓ cloned bitzzdev/dns (branch ${DNS_REPO_BRANCH}) to ${tmpDir}`);
-    return tmpDir;
-  } catch (e) {
-    console.warn('✗ failed to clone bitzzdev/dns:', e.message);
-    return null;
-  }
+function readFeed(dir, name, key) {
+  const feed = JSON.parse(fs.readFileSync(path.join(dir, `${name}.json`), 'utf8'));
+  if (!Array.isArray(feed[key])) throw new Error(`Invalid ${name}.json in DNS checkout`);
+  return feed;
+}
+
+function writeFeed(name, feed) {
+  fs.writeFileSync(path.join(OUT_DIR, `${name}.json`), JSON.stringify(feed, null, 2));
 }
 
 async function main() {
   fs.mkdirSync(OUT_DIR, { recursive: true });
-  fs.mkdirSync(GALLERY_PUBLIC_DIR, { recursive: true });
+  const fixture = process.env.DNS_CONTENT_FIXTURE_URL;
+  let writings;
 
-  // --- Gallery ---
-  // Use DNS_DEPLOYMENT_URL when it points to a local/test server (not production Vercel)
-  const dnsUrl = process.env.DNS_DEPLOYMENT_URL || '';
-  const useLocalDns = isLocalDnsUrl(dnsUrl);
-
-  let dnsDir = null;
-  if (!useLocalDns) {
-    dnsDir = cloneDnsRepo();
-  }
-
-  if (useLocalDns) {
-    try {
-      const gallery = await fetchJSON(dnsUrl.replace(/\/$/, '') + '/gallery.json');
-      fs.writeFileSync(path.join(OUT_DIR, 'gallery.json'), JSON.stringify(gallery, null, 2));
-      console.log(`✓ gallery.json saved from local DNS (${gallery.images ? gallery.images.length : 0} images)`);
-    } catch (e) {
-      console.warn('✗ gallery from local DNS failed:', e.message);
-      fs.writeFileSync(path.join(OUT_DIR, 'gallery.json'), JSON.stringify({ images: [] }, null, 2));
+  if (fixture) {
+    const base = new URL(fixture);
+    if (base.protocol !== 'http:' || base.hostname !== '127.0.0.1') {
+      throw new Error('The DNS content fixture must be a loopback HTTP URL');
     }
-  } else if (dnsDir) {
-    try {
-      const galleryPath = path.join(dnsDir, 'gallery.json');
-      const gallery = JSON.parse(fs.readFileSync(galleryPath, 'utf-8'));
-
-      // Rewrite DNS URLs to local /gallery/ paths and copy images
-      const images = (gallery.images || []).map(img => {
-        const filename = img.filename;
-        // Rewrite url from https://dns-umber.vercel.app/public/images/X to /gallery/X
-        if (img.url && img.url.includes('/public/images/')) {
-          const name = img.url.split('/public/images/').pop();
-          img.url = `/gallery/${name}`;
-        }
-        return img;
-      });
-
-      // Copy image files from dns repo to portfolio public/gallery/
-      const dnsImagesDir = path.join(dnsDir, 'public', 'images');
-      if (fs.existsSync(dnsImagesDir)) {
-        const files = fs.readdirSync(dnsImagesDir);
-        for (const file of files) {
-          const src = path.join(dnsImagesDir, file);
-          const dest = path.join(GALLERY_PUBLIC_DIR, file);
-          try {
-            fs.copyFileSync(src, dest);
-          } catch {
-            // ignore individual copy failures
-          }
-        }
-        console.log(`✓ copied ${files.length} gallery images to public/gallery/`);
-      }
-
-      fs.writeFileSync(path.join(OUT_DIR, 'gallery.json'), JSON.stringify({ images }, null, 2));
-      console.log(`✓ gallery.json saved from dns repo (${images.length} images)`);
-    } catch (e) {
-      console.warn('✗ gallery from dns repo failed:', e.message);
-      fs.writeFileSync(path.join(OUT_DIR, 'gallery.json'), JSON.stringify({ images: [] }, null, 2));
+    for (const name of ['gallery', 'notifications', 'writings']) {
+      const feed = await fetchJSON(new URL(`/${name}.json`, base));
+      if (name === 'writings') writings = feed;
+      else writeFeed(name, feed);
     }
   } else {
-    console.warn('✗ dns repo not available, writing empty gallery');
-    fs.writeFileSync(path.join(OUT_DIR, 'gallery.json'), JSON.stringify({ images: [] }, null, 2));
-  }
-
-  // --- Notifications ---
-  if (useLocalDns) {
+    const dnsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bitz-dns-'));
     try {
-      const notifications = await fetchJSON(dnsUrl.replace(/\/$/, '') + '/notifications.json');
-      fs.writeFileSync(path.join(OUT_DIR, 'notifications.json'), JSON.stringify(notifications, null, 2));
-      const count = notifications.notifications ? notifications.notifications.length : 0;
-      console.log(`✓ notifications.json saved from local DNS (${count} notices)`);
-    } catch (e) {
-      console.warn('✗ notifications from local DNS failed:', e.message);
-    }
-  } else if (dnsDir) {
-    try {
-      const notifPath = path.join(dnsDir, "notifications.json");
-      if (fs.existsSync(notifPath)) {
-        const notifications = JSON.parse(fs.readFileSync(notifPath, "utf-8"));
-        fs.writeFileSync(path.join(OUT_DIR, "notifications.json"), JSON.stringify(notifications, null, 2));
-        const count = notifications.notifications ? notifications.notifications.length : 0;
-        console.log(`✓ notifications.json saved from dns repo (${count} notices)`);
+      cloneDnsRepo(dnsDir);
+      const gallery = readFeed(dnsDir, 'gallery', 'images');
+      const notifications = readFeed(dnsDir, 'notifications', 'notifications');
+      if (fs.existsSync(path.join(dnsDir, 'writings.json'))) {
+        writings = readFeed(dnsDir, 'writings', 'posts');
       }
-    } catch {
-      console.warn("✗ notifications fetch failed");
-    }
-  }
 
-  // Clean up temp dns repo
-  if (dnsDir) {
-    try { fs.rmSync(dnsDir, { recursive: true, force: true }); } catch { /* ignore */ }
-  }
-
-  // --- Writings ---
-  let writings;
-  if (useLocalDns) {
-    try {
-      writings = await fetchJSON(dnsUrl.replace(/\/$/, '') + '/writings.json');
-      console.log(`✓ writings.json saved from local DNS (${writings.posts?.length || 0} posts)`);
-    } catch (e) {
-      console.warn('✗ writings from local DNS failed:', e.message);
-      writings = null;
+      const images = gallery.images.filter(image => !image.hidden).map(image => {
+        // Images stored in DNS use its /public/images/ URL or their filename.
+        const resource = image.url?.match(/\/public\/images\/([^/?#]+)$/)?.[1];
+        if (image.url && !resource) return image;
+        const filename = resource ? decodeURIComponent(resource) : image.filename;
+        if (!filename || filename !== path.basename(filename) || filename === '.' || filename === '..') {
+          throw new Error('Invalid gallery image filename in DNS checkout');
+        }
+        fs.mkdirSync(GALLERY_PUBLIC_DIR, { recursive: true });
+        fs.copyFileSync(path.join(dnsDir, 'public', 'images', filename), path.join(GALLERY_PUBLIC_DIR, filename));
+        return { ...image, url: `/gallery-assets/${encodeURIComponent(filename)}` };
+      });
+      writeFeed('gallery', { ...gallery, images });
+      writeFeed('notifications', notifications);
+      console.log(`Prepared ${images.length} gallery entries and ${notifications.notifications.length} notifications from DNS`);
+    } finally {
+      fs.rmSync(dnsDir, { recursive: true, force: true });
     }
   }
 
@@ -259,7 +197,17 @@ async function main() {
       writings = { posts: [] };
     }
   }
-  fs.writeFileSync(path.join(OUT_DIR, 'writings.json'), JSON.stringify(writings, null, 2));
+  if (!fixture && !writings.posts.length) {
+    const dir = path.join(process.cwd(), 'content', 'writings');
+    const posts = fs.readdirSync(dir)
+      .filter(name => name.endsWith('.md') && !name.startsWith('.'))
+      .map(name => {
+        const { data, content } = matter(fs.readFileSync(path.join(dir, name), 'utf8'));
+        return { ...data, slug: name.slice(0, -3), content };
+      });
+    writings = { posts };
+  }
+  writeFeed('writings', writings);
   console.log('✓ content fetch complete');
 }
 

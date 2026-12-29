@@ -99,7 +99,7 @@ export default function WorkGrid({ initialRepos }: { initialRepos: GithubRepo[] 
             </div>
             <div className="work-item-inner">
               <h3 className="work-item-title">{repo.name.replace(/-/g, " ")}</h3>
-              <p className="work-item-desc">{repo.description || repo.language || "Public repository"}</p>
+              <p className="work-item-desc">{repo.description}</p>
             </div>
             <div className="work-item-arrow">
               <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">

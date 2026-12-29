@@ -47,11 +47,17 @@ async function render(page) {
   assert.equal(url.origin, origin);
 
   const response = await request(image);
-  assert.match(response.headers.get('content-type') ?? '', /^image\/png/);
+  const contentType = response.headers.get('content-type') ?? '';
+  assert.match(contentType, /^image\/(png|jpeg)/);
   const bytes = Buffer.from(await response.arrayBuffer());
-  assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
-  assert.equal(bytes.readUInt32BE(16), 1200);
-  assert.equal(bytes.readUInt32BE(20), 630);
+  if (contentType.startsWith('image/png')) {
+    assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+    assert.equal(bytes.readUInt32BE(16), 1200);
+    assert.equal(bytes.readUInt32BE(20), 630);
+  } else {
+    // Home page uses me.jpg (JPEG portrait); other pages keep me.png (PNG).
+    assert.equal(bytes.subarray(0, 3).toString('hex'), 'ffd8ff');
+  }
   const sha256 = createHash('sha256').update(bytes).digest('hex');
   console.log(page, image);
   return { page, title: tags.get('og:title'), description: tags.get('og:description'), image, sha256 };
@@ -66,7 +72,7 @@ try {
   }
   const xml = await (await request('/sitemap.xml')).text();
   const pages = new Set(Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g), m => m[1]));
-  for (const path of ['/', '/gallery', '/repos', '/writings', '/xeh', '/license', '/licensepublic']) {
+  for (const path of ['/', '/gallery', '/writings', '/xeh', '/license', '/licensepublic']) {
     assert(pages.has(origin + path), 'Missing sitemap entry ' + path);
   }
   pages.add(origin + '/about');

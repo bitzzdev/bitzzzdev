@@ -1,0 +1,16 @@
+{
+  "repos": [
+    {
+      "name": "mcRust",
+      "description": "Native-accelerated Fabric performance mod for Minecraft: Java Edition."
+    },
+    {
+      "name": "DEVos",
+      "description": "Native Linux research and a custom userspace for the Realme C11 2021."
+    },
+    {
+      "name": "oha",
+      "description": "Fullscreen terminal text editor in C with a file manager and syntax highlighting."
+    }
+  ]
+}

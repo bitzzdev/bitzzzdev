@@ -1,5 +1,5 @@
-import { headers } from "next/headers";
-import previewSnapshot from "./notifications-preview.json";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { getWritingPosts } from "./content";
 
 export interface Notice {
@@ -44,26 +44,9 @@ function writingToNotice(post: { title: string; description?: string; slug: stri
 }
 
 export async function getNotifications(): Promise<Notice[] | null> {
-  // The public development alias follows GitHub dev, independently of DNS production.
-  const requestHeaders = await headers();
-  const stagingAlias = [requestHeaders.get("host"), requestHeaders.get("x-forwarded-host")].includes("bitzzzdev.vercel.app");
-  const source = process.env.DNS_DEPLOYMENT_URL;
-  const preview = process.env.VERCEL_GIT_COMMIT_REF === "dev" || process.env.VERCEL_ENV === "preview" || process.env.NODE_ENV === "development";
-  const options = { next: { revalidate: 60 }, signal: AbortSignal.timeout(5000) };
   try {
-    let response = source && !stagingAlias
-      ? await fetch(new URL("notifications.json", source.replace(/\/$/, "") + "/"), options)
-      : undefined;
-    if ((preview || stagingAlias) && (!response || !response.ok)) {
-      response = await fetch(
-        "https://raw.githubusercontent.com/bitzzdev/dns/dev/notifications.json",
-        { cache: "no-store", signal: AbortSignal.timeout(5000) },
-      ).catch(() => undefined);
-    }
-    if ((!response || !response.ok) && !preview && !stagingAlias) {
-      return !response || response.status === 404 ? [] : null;
-    }
-    const payload = response?.ok ? await response.json() : previewSnapshot;
+    const file = path.join(process.cwd(), "public", "content", "notifications.json");
+    const payload = JSON.parse(await readFile(file, "utf8"));
     if (!Array.isArray(payload.notifications)) return null;
 
     const notices = new Map<string, Notice>();
@@ -85,7 +68,7 @@ export async function getNotifications(): Promise<Notice[] | null> {
     }
 
     // Auto-generate notifications for new writings not already covered
-    // Writings come from the DNS deployment (which aggregates Substack + local writings)
+    // Writings come from the build-time content snapshot.
     try {
       const writings = await getWritingPosts(true);
       for (const post of writings) {

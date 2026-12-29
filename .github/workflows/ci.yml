@@ -36,22 +36,20 @@ jobs:
         run: npm run lint
       - name: Build and render public link previews
         env:
-          DNS_ENV: preview
-          DNS_DEPLOYMENT_URL: https://dns-umber.vercel.app
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
         run: |
           npm run build
           npm run previews
-      - name: Save link preview cards and manifest
+      - name: Save static link preview cards
         uses: actions/upload-artifact@v4
         with:
           name: link-previews-${{ github.sha }}
-          path: link-previews/
+          path: public/images/previews/
           if-no-files-found: ignore
           retention-days: 14
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
-      - name: Build and check gallery and contribution rendering
+      - name: Build and check gallery, projects and contribution rendering
         run: node --test scripts/gallery-smoke.mjs
       - name: Save contribution graph screenshots
         if: always()

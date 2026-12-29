@@ -18,13 +18,11 @@
  */
 import fs from 'fs';
 import path from 'path';
-import crypto from 'crypto';
 
 const STATE_FILE = path.join(process.cwd(), 'content-state.json');
 const NEW_STATE_FILE = path.join(process.cwd(), 'content-state.new.json');
-const DNS_URL = process.env.DNS_DEPLOYMENT_URL || 'https://dns-umber.vercel.app';
 const SUBSTACK_FEED = 'https://r.jina.ai/https://bitzzdev.substack.com/feed';
-const DNS_REPO_API = 'https://api.github.com/repos/bitzzdev/dns/commits?per_page=1';
+const DNS_REPO_API = 'https://api.github.com/repos/bitzzdev/dns/commits?sha=prod&per_page=1';
 
 function readState() {
   try {
@@ -79,10 +77,6 @@ async function fetchText(url, headers = {}) {
   return res.text();
 }
 
-function checksum(obj) {
-  return crypto.createHash('sha256').update(JSON.stringify(obj)).digest('hex');
-}
-
 function parseSubstackFeed(text) {
   const posts = [];
   const postBlocks = text.split(/\n(?=### \[)/);
@@ -134,40 +128,11 @@ async function main() {
     console.warn('writings check failed:', e.message);
   }
 
-  // --- 2. Check DNS gallery + writings ---
-  try {
-    const gallery = await fetchJSON(`${DNS_URL}/gallery.json`);
-    const galleryChecksum = checksum(gallery);
-    const imageCount = gallery.images ? gallery.images.length : 0;
-
-    if (state.gallery.checksum !== galleryChecksum || state.gallery.imageCount !== imageCount) {
-      changed = true;
-      reasons.push(`gallery: ${imageCount} images (checksum changed)`);
-      state.gallery = { imageCount, checksum: galleryChecksum };
-    } else {
-      console.log(`gallery: no change (${imageCount} images)`);
-    }
-
-    const writings = await fetchJSON(`${DNS_URL}/writings.json`);
-    const writingsChecksum = checksum(writings);
-    const postCount = writings.posts ? writings.posts.length : 0;
-
-    if (state.dnsRepo.latestCommitSha === null) {
-      // First run - just record
-      console.log(`dns writings: initial state (${postCount} posts)`);
-    } else if (writingsChecksum !== checksum({ posts: state.writings })) {
-      // Compare via writings state already captured from Substack
-      console.log(`dns writings: ${postCount} posts`);
-    }
-  } catch (e) {
-    fetchFailed = true;
-    console.warn('DNS content check failed:', e.message);
-  }
-
-  // --- 3. Check DNS repo commits ---
+  // The DNS commit covers gallery assets, writings and notifications.
   try {
     const commits = await fetchJSON(DNS_REPO_API, {
       'User-Agent': 'bitz-portfolio-scheduled-check',
+      ...(process.env.GH_TOKEN ? { Authorization: `Bearer ${process.env.GH_TOKEN}` } : {}),
     });
     const latestSha = commits[0]?.sha;
 

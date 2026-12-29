@@ -161,7 +161,6 @@ const SECTIONS = [
   { name: 'license', title: 'DPCL-1.0', subtitle: 'Dev Personal & Commercial License' },
   { name: 'licensepublic', title: 'DPPL-1.0', subtitle: 'Dev Personal Public License' },
   { name: 'notifications', title: 'NOTIFICATIONS', subtitle: 'Latest posts and updates' },
-  { name: 'repos', title: 'REPOSITORIES', subtitle: 'Open source code and docs' },
   { name: 'writings', title: 'WRITINGS', subtitle: 'Engineering notes and thoughts' },
   { name: 'xeh', title: 'XEH', subtitle: 'Independent open-source engineering' },
 ];
@@ -194,17 +193,6 @@ try {
   }
 } catch (e) {
   console.warn('gallery dynamic previews skipped:', e.message);
-}
-
-// --- Dynamic repos (param = repo.name) ---
-try {
-  const reposData = JSON.parse(fs.readFileSync('public/content/repos.json', 'utf-8'));
-  const repos = reposData.repos || reposData || [];
-  for (const repo of repos) {
-    render(`repos-${repo.name}`, repo.name, repo.description || 'repository');
-  }
-} catch (e) {
-  console.warn('repo dynamic previews skipped:', e.message);
 }
 
 // --- Dynamic writings (param = post.slug) ---

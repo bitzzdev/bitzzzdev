@@ -170,16 +170,14 @@ For contract inquiries, open-source collaboration, or consulting:
 - Email: bitzzdev@gmail.com
 - ORCID: [orcid.org/0009-0004-2013-2999](https://orcid.org/0009-0004-2013-2999)
 
-### Link previews
+### Build content and Projects
 
-Each public page gets its own 1200 × 630 Open Graph and X card. Repository tabs and gallery filters share their canonical page’s card.
+Edit [repos.json](repos.json) to choose the repositories shown in Projects and set their descriptions. Rows follow the order in the file.
 
-GitHub Actions renders the cards for the pages in the sitemap and the About page. It checks the metadata, PNG dimensions and uniqueness, then uploads the images and `manifest.json` as the `link-previews-<commit>` artifact. To generate the same artifact locally, set `DNS_ENV=preview` and `DNS_DEPLOYMENT_URL=https://devdns.vercel.app`, then run `npm run build` followed by `npm run previews`.
+`npm run build` clones the [DNS repository](https://github.com/bitzzdev/dns) at its `prod` branch by default. It copies gallery assets and snapshots gallery metadata and announcements into the portfolio. Writings use the DNS snapshot when present, then Substack, then the markdown in `content/writings/`. Set `DNS_REPO_BRANCH` to build from a different DNS branch.
+
+The build also generates the static Open Graph cards. Run `npm run previews` after the build to validate the public card routes.
 
 ### Notifications
 
-Manage announcements in `public/notifications/` in the [DNS repository](https://github.com/bitzzdev/dns).
-The portfolio reads `notifications.json` from `DNS_DEPLOYMENT_URL` and refreshes its
-cached feed every minute. The notification bell opens `/notifications`, where all
-active announcements remain readable. New announcements appear in batches of three
-and their filename IDs are remembered in the visitor’s browser after display.
+Manage announcements in the DNS repository. A portfolio rebuild picks up changes. The notification bell opens `/notifications`, where active announcements remain readable. Visitors' browsers remember which announcements they have already seen.

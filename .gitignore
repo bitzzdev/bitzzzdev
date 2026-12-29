@@ -30,3 +30,7 @@ opencode_error.log
 
 # build-time generated content
 /public/content/
+
+/public/gallery-assets/
+
+/public/images/previews/

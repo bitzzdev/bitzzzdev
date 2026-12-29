@@ -1,50 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import AsciiScene from "@/components/AsciiScene";
 import { PROJECT_BANNER_CONFIGS } from "@/lib/ascii-pieces";
 import type { GithubRepo } from "@/lib/github";
 
-export default function AsciiWorkGrid({ initialRepos }: { initialRepos: GithubRepo[] }) {
-  const [repos, setRepos] = useState<GithubRepo[]>(initialRepos);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    const fetchRepos = async () => {
-      try {
-        const res = await fetch("/api/repos/curated");
-        if (!res.ok) {
-          setError(true);
-          return;
-        }
-        const data: { repos: GithubRepo[] } = await res.json();
-        if (active) {
-          setRepos(data.repos);
-          setError(false);
-        }
-      } catch {
-        setError(true);
-      }
-    };
-
-    fetchRepos();
-    const interval = setInterval(fetchRepos, 300000);
-    return () => {
-      active = false;
-      clearInterval(interval);
-    };
-  }, []);
-
-  if (repos.length === 0 && error) {
-    return (
-      <p style={{ margin: "1.5rem 0", color: "var(--text-50)" }}>
-        [unable to reach the repository sources right now, please browse the mirrors directly]
-      </p>
-    );
-  }
-
+export default function AsciiWorkGrid({ initialRepos: repos }: { initialRepos: GithubRepo[] }) {
   return (
     <div>
       <div className="work-grid" role="list" aria-label="Selected projects">
@@ -57,7 +18,7 @@ export default function AsciiWorkGrid({ initialRepos }: { initialRepos: GithubRe
           return (
             <Link
               key={repo.id}
-              href={`https://github.com/bitzzdev/${repo.name}`}
+              href={repo.html_url}
               target="_blank"
               rel="noreferrer"
               className="work-row"
@@ -85,7 +46,7 @@ export default function AsciiWorkGrid({ initialRepos }: { initialRepos: GithubRe
                   </svg>
                 </div>
                 <p className="work-row__desc">
-                  {repo.description || repo.language || "Public repository"}
+                  {repo.description}
                 </p>
               </div>
             </Link>

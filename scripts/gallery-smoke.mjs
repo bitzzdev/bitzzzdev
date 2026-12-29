@@ -46,8 +46,7 @@ before(async () => {
       ...process.env,
       GITHUB_CONTRIBUTIONS_TOKEN: '',
       GITHUB_TOKEN: '',
-      DNS_ENV: 'preview',
-      DNS_DEPLOYMENT_URL: `http://127.0.0.1:${fixture.address().port}`,
+      DNS_CONTENT_FIXTURE_URL: `http://127.0.0.1:${fixture.address().port}`,
     },
     stdio: 'inherit',
   };
@@ -141,6 +140,20 @@ test('the contribution graph renders and advances while the page stays open', as
       await tab.clock.install({ time: now });
       const response = await tab.goto(site);
       assert.equal(response.status(), 200);
+      const projects = tab.getByRole('list', { name: 'Selected projects' });
+      const rows = projects.locator('.work-row');
+      assert.deepEqual(await rows.evaluateAll(items => items.map(item => new URL(item.href).pathname)),
+        ['/bitzzdev/mcRust', '/bitzzdev/DEVos', '/bitzzdev/oha']);
+      const layout = await rows.evaluateAll(items => items.map(item => {
+        const art = item.querySelector('.work-row__ascii').getBoundingClientRect();
+        const details = item.querySelector('.work-row__body').getBoundingClientRect();
+        return { top: art.top, right: art.right, width: art.width, height: art.height, detailsLeft: details.left };
+      }));
+      assert.ok(layout.every(row => row.width > row.height && row.right < row.detailsLeft));
+      assert.ok(layout.every((row, index) => index === 0 || row.top > layout[index - 1].top));
+      await mkdir('playwright-graph', { recursive: true });
+      await projects.screenshot({ path: `playwright-graph/projects-${viewport.width}.png`, animations: 'disabled' });
+
       const graph = tab.locator('#contribution-graph');
       const plot = graph.locator('.devgraph');
       await plot.locator('svg .ripple').waitFor({ state: 'visible' });
