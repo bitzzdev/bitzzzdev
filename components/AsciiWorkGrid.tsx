@@ -47,7 +47,7 @@ export default function AsciiWorkGrid({ initialRepos }: { initialRepos: GithubRe
 
   return (
     <div>
-      <div className="work-grid">
+      <div className="work-grid" role="list" aria-label="Selected projects">
         {repos.map((repo, idx) => {
           const sceneConfig =
             idx < PROJECT_BANNER_CONFIGS.length
@@ -58,13 +58,14 @@ export default function AsciiWorkGrid({ initialRepos }: { initialRepos: GithubRe
             <Link
               key={repo.id}
               href={`/repos/${encodeURIComponent(repo.name)}`}
-              className="work-card"
+              className="work-row"
+              role="listitem"
             >
-              <div className="work-card__media">
+              <div className="work-row__ascii">
                 <AsciiScene config={sceneConfig} label={sceneConfig.name} />
               </div>
-              <div className="work-card__body">
-                <div className="work-card__title">
+              <div className="work-row__body">
+                <div className="work-row__title">
                   <span>{repo.name.replace(/-/g, " ")}</span>
                   <svg
                     width="14"
@@ -81,7 +82,7 @@ export default function AsciiWorkGrid({ initialRepos }: { initialRepos: GithubRe
                     <polyline points="7 7 17 7 17 17" />
                   </svg>
                 </div>
-                <p className="work-card__desc">
+                <p className="work-row__desc">
                   {repo.description || repo.language || "Public repository"}
                 </p>
               </div>

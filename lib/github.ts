@@ -16,14 +16,10 @@ export interface GithubRepo {
 }
 
 export const CURATED_REPO_NAMES = [
-  "devos",
-  "quickshelf",
-  "devsubstrate",
-  "devlauncher",
-  "bitzdots",
+  "mcRust",
+  "DEVos",
   "oha",
 ];
-
 function toGithubRepo(r: RepoSummary): GithubRepo {
   return {
     id: r.id,
@@ -45,7 +41,7 @@ function selectCurated(repos: RepoSummary[]): GithubRepo[] {
   const byName = new Map(repos.map((r) => [r.name.toLowerCase(), r]));
   const picked: RepoSummary[] = [];
   for (const wanted of CURATED_REPO_NAMES) {
-    const hit = byName.get(wanted);
+    const hit = byName.get(wanted.toLowerCase());
     if (hit) picked.push(hit);
   }
   const chosen =
