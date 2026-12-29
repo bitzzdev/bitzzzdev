@@ -157,7 +157,9 @@ async function main() {
       });
       writeFeed('gallery', { ...gallery, images });
       writeFeed('notifications', notifications);
-      console.log(`Prepared ${images.length} gallery entries and ${notifications.notifications.length} notifications from DNS`);
+      const repos = readFeed(dnsDir, 'repos', 'repos');
+      writeFeed('repos', repos);
+      console.log(`Prepared ${images.length} gallery entries, ${notifications.notifications.length} notifications and ${repos.repos.length} curated projects from DNS`);
     } finally {
       fs.rmSync(dnsDir, { recursive: true, force: true });
     }

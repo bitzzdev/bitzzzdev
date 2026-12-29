@@ -1,4 +1,5 @@
-import projects from "../repos.json";
+import fs from "fs";
+import path from "path";
 
 export interface GithubRepo {
   id: string;
@@ -8,15 +9,26 @@ export interface GithubRepo {
   description: string;
 }
 
+const REPOS_FILE = path.join(process.cwd(), "public", "content", "repos.json");
+
+function readProjects(): { repos: { name: string; description: string }[] } {
+  try {
+    return JSON.parse(fs.readFileSync(REPOS_FILE, "utf8"));
+  } catch {
+    return { repos: [] };
+  }
+}
+
 export async function getPublicRepos(): Promise<GithubRepo[]> {
-  return projects.repos.map(({ name, description }) => {
+  const { repos } = readProjects();
+  return repos.map(({ name, description }) => {
     const fullName = `bitzzdev/${name}`;
     return {
       id: fullName,
       name,
       full_name: fullName,
       html_url: `https://github.com/bitzzdev/${encodeURIComponent(name)}`,
-      description,
+      description: description ?? "",
     };
   });
 }
