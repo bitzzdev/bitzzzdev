@@ -38,6 +38,7 @@ jobs:
         env:
           DNS_ENV: preview
           DNS_DEPLOYMENT_URL: https://dns-umber.vercel.app
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
         run: |
           npm run build
           npm run previews
