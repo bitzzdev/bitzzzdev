@@ -1,6 +1,5 @@
 import { galleryPath } from "@/lib/gallery-path";
 import type { MetadataRoute } from "next";
-import { getAllRepos } from "@/lib/repos";
 import { dnsUrl, getGalleryImages, getWritingPosts } from "@/lib/content";
 
 const site = "https://bitz.is-a.dev";
@@ -16,23 +15,14 @@ function modified(value: string) {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [
     { url: site + "/", images: ["https://ipfhkjeedqyo2rxr.public.blob.vercel-storage.com/me.jpg"] },
-    ...["repos", "xeh", "gallery", "writings", "license", "licensepublic", "notifications"]
+    ...["xeh", "gallery", "writings", "license", "licensepublic", "notifications"]
       .map((path) => ({ url: site + "/" + path })),
   ];
 
   // A single unavailable feed must not drop the other sections.
-  const [repos, images, posts] = await Promise.allSettled([
-    getAllRepos(), getGalleryImages(), getWritingPosts(true),
+  const [images, posts] = await Promise.allSettled([
+    getGalleryImages(), getWritingPosts(true),
   ]);
-  if (repos.status === "fulfilled") {
-    const seen = new Set<string>();
-    for (const repo of repos.value.repos) {
-      if (seen.has(repo.name)) continue;
-      seen.add(repo.name);
-      const url = site + "/repos/" + encodeURIComponent(repo.name);
-      entries.push({ url, ...modified(repo.lastActivity), images: ["https://bitz.is-a.dev/me.png"] });
-    }
-  }
   if (images.status === "fulfilled") {
     for (const image of images.value) {
       if (image.hidden || image.indexable === false || image.filename.startsWith(".")) continue;

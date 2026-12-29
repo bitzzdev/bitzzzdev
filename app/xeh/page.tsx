@@ -223,9 +223,9 @@ export default function XehPage() {
                 <a className="hero__cta-secondary" href={xeh.gitlab} target="_blank" rel="noreferrer">
                   GitLab group
                 </a>
-                <Link className="hero__cta-secondary" href="/repos">
+                <a className="hero__cta-secondary" href="https://github.com/bitzzdev" target="_blank" rel="noreferrer">
                   Browse my repos
-                </Link>
+                </a>
               </div>
             </div>
           </div>

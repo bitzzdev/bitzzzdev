@@ -20,7 +20,7 @@ export default function SiteHeader({ base = "/" }: { base?: string }) {
         <nav className="nav__links" aria-label="Primary">
           <a href={anchor("work")}>Work</a>
           <a href={anchor("about")}>About</a>
-          <Link href="/repos">Repos</Link>
+          <a href="https://github.com/bitzzdev" target="_blank" rel="noreferrer">Repos</a>
           <Link href="/xeh">XEH</Link>
           <Link href="/gallery">Gallery</Link>
           <Link href="/writings">Writings</Link>

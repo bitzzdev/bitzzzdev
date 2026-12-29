@@ -57,7 +57,9 @@ export default function AsciiWorkGrid({ initialRepos }: { initialRepos: GithubRe
           return (
             <Link
               key={repo.id}
-              href={`/repos/${encodeURIComponent(repo.name)}`}
+              href={`https://github.com/bitzzdev/${repo.name}`}
+              target="_blank"
+              rel="noreferrer"
               className="work-row"
               role="listitem"
             >
@@ -92,7 +94,12 @@ export default function AsciiWorkGrid({ initialRepos }: { initialRepos: GithubRe
       </div>
 
       <div className="work-viewall">
-        <Link href="/repos" className="work-viewall-btn">
+        <Link
+          href="https://github.com/bitzzdev"
+          target="_blank"
+          rel="noreferrer"
+          className="work-viewall-btn"
+        >
           <span>browse all repositories</span>
           <svg
             width="12"

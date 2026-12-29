@@ -9,7 +9,7 @@ export default function SiteFooter() {
           &copy; <CopyrightYear /> bitz.is-a.dev. Handcrafted in India. All rights reserved.
         </div>
         <div className="am-footer-links">
-          <Link href="/repos">Repos</Link>
+          <a href="https://github.com/bitzzdev" target="_blank" rel="noreferrer">Repos</a>
           <Link href="/xeh">XEH</Link>
           <a href="/license" target="_blank" rel="noreferrer">Dev License (DPCL-1.0)</a>
           <a href="/licensepublic" target="_blank" rel="noreferrer">Dev Public License (DPPL-1)</a>
