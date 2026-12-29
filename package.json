@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "node scripts/fetch-content.mjs && node scripts/fetch-repos.mjs && next build",
-    "previews": "node scripts/link-previews.mjs",
+    "previews": "node scripts/generate-link-previews.mjs",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"
