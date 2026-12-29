@@ -134,9 +134,9 @@ async function main() {
 
   if (useLocalDns) {
     try {
+      const gallery = await fetchJSON(dnsUrl.replace(/\/$/, '') + '/gallery.json');
       fs.writeFileSync(path.join(OUT_DIR, 'gallery.json'), JSON.stringify(gallery, null, 2));
-      const count = gallery.images ? gallery.images.length : 0;
-      console.log(`✓ gallery.json saved from local DNS (${count} images)`);
+      console.log(`✓ gallery.json saved from local DNS (${gallery.images ? gallery.images.length : 0} images)`);
     } catch (e) {
       console.warn('✗ gallery from local DNS failed:', e.message);
       fs.writeFileSync(path.join(OUT_DIR, 'gallery.json'), JSON.stringify({ images: [] }, null, 2));
