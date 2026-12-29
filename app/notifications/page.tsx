@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { connection } from "next/server";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { shareImage } from "@/lib/share";
@@ -8,6 +7,9 @@ import { getNotifications } from "@/lib/notifications";
 const title = "Notifications";
 const description = "Latest posts, availability and profile updates from Dev Borah.";
 const previews = shareImage("/notifications", title);
+
+// Refresh the build-backed archive so expiration dates still take effect.
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title,
@@ -18,7 +20,6 @@ export const metadata: Metadata = {
 };
 
 export default async function NotificationsPage() {
-  await connection();
   const notices = await getNotifications();
   return (
     <>

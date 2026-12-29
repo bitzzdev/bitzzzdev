@@ -233,7 +233,11 @@ test('the shared footer and license notices show the current year', async () => 
 test('writings pages use static OG image and unknown share paths return 404', async () => {
   for (const { slug } of posts) {
     const html = await page('/writings/' + slug);
-    assert.ok(html.includes('https://bitz.is-a.dev/me.png'));
+    const image = '/images/previews/writings-' + slug + '.png';
+    assert.ok(html.includes(`property="og:image" content="https://bitz.is-a.dev${image}"`));
+    const response = await fetch(site + image);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /^image\/png/);
   }
   // Dynamic share-image routes are removed; any /share/ path returns 404.
   assert.equal((await fetch(site + '/share/writings/missing')).status, 404);
