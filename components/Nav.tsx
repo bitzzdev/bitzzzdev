@@ -17,12 +17,6 @@ export default function Nav() {
         <a href="#work" className="nav-link">
           <span>Work</span>
         </a>
-        <a href="#process" className="nav-link">
-          <span>Process</span>
-        </a>
-        <a href="#services" className="nav-link">
-          <span>Services</span>
-        </a>
         <a href="#contact" className="nav-cta">
           <span>Contact</span>
           <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">

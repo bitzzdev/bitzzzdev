@@ -41,19 +41,11 @@ export default function Footer() {
           <div className="footer-links">
             <a href="#home">Home</a>
             <a href="#work">Work</a>
-            <a href="#process">Process</a>
-            <a href="#services">Services</a>
             <a href="#contact">Contact</a>
           </div>
         </div>
         <div>
           <h4 className="footer-heading">Solutions</h4>
-          <div className="footer-links">
-            <a href="#services">Custom Web Applications</a>
-            <a href="#services">UI/UX Interfaces</a>
-            <a href="#services">SEO Auditing</a>
-            <a href="#services">Performance Optimization</a>
-          </div>
         </div>
         <div>
           <h4 className="footer-heading">Connect</h4>

@@ -18,8 +18,6 @@ export default function MobileMenu() {
       </button>
       <a href="#home" onClick={close}>Home</a>
       <a href="#work" onClick={close}>Work</a>
-      <a href="#process" onClick={close}>Process</a>
-      <a href="#services" onClick={close}>Services</a>
       <a href="#contact" onClick={close}>Contact</a>
     </div>
   );
