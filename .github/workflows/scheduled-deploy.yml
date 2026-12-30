@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   check-and-deploy:
-    if: github.ref_name == 'ascii'
+    if: github.ref_name == 'dev'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -50,7 +50,7 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           echo "Deploying to Vercel production..."
-          vercel deploy --prod --scope bitzzzdev --token "$VERCEL_TOKEN"
+          vercel deploy --prod --scope bitzzzdev --token "$VERCEL_TOKEN" --yes
           echo "Production deployment complete."
 
       - name: Commit state file after successful deploy
