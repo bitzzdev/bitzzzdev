@@ -546,6 +546,12 @@ export default async function Home() {
                   </span>
                 </div>
                 <div className="dossier-item">
+                  <span className="dossier-label">Substack</span>
+                  <span className="dossier-val">
+                    <a href="https://bitzzdev.substack.com" target="_blank" rel="me noreferrer">bitzzdev.substack.com</a>
+                  </span>
+                </div>
+                <div className="dossier-item">
                   <span className="dossier-label">Canonical Web</span>
                   <span className="dossier-val">
                     <a href="https://bitz.is-a.dev">bitz.is-a.dev</a>

@@ -26,6 +26,7 @@ export default function SiteFooter() {
           <a href="mailto:bitzzdev@gmail.com">Email</a>
           <a href="https://instagram.com/bitzzdev" target="_blank" rel="noreferrer">Instagram</a>
           <a href="https://www.threads.com/@bitzzdev" target="_blank" rel="noreferrer">Threads</a>
+          <a href="https://bitzzdev.substack.com" target="_blank" rel="noreferrer">Substack</a>
           <Link href="/#top">Top &uarr;</Link>
         </div>
       </div>

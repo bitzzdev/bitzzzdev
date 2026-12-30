@@ -55,6 +55,7 @@ export default function Footer() {
             <a href="https://gitlab.com/bitzzdev" target="_blank" rel="noreferrer">GitLab</a>
             <a href="https://instagram.com/bitzzdev" target="_blank" rel="noreferrer">Instagram</a>
             <a href="https://www.threads.com/@bitzzdev" target="_blank" rel="noreferrer">Threads</a>
+            <a href="https://bitzzdev.substack.com" target="_blank" rel="noreferrer">Substack</a>
           </div>
         </div>
       </div>
