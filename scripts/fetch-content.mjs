@@ -160,6 +160,15 @@ async function main() {
       const repos = readFeed(dnsDir, 'repos', 'repos');
       writeFeed('repos', repos);
       console.log(`Prepared ${images.length} gallery entries, ${notifications.notifications.length} notifications and ${repos.repos.length} curated projects from DNS`);
+    } catch (e) {
+      console.warn('✗ failed to read content from DNS repo:', e.message);
+      console.warn('✗ writing empty content files');
+      fs.writeFileSync(path.join(OUT_DIR, 'gallery.json'), JSON.stringify({ images: [] }, null, 2));
+      fs.writeFileSync(path.join(OUT_DIR, 'notifications.json'), JSON.stringify({ notifications: [] }, null, 2));
+      if (!writings) {
+        fs.writeFileSync(path.join(OUT_DIR, 'writings.json'), JSON.stringify({ posts: [] }, null, 2));
+      }
+      fs.writeFileSync(path.join(OUT_DIR, 'repos.json'), JSON.stringify({ repos: [] }, null, 2));
     } finally {
       fs.rmSync(dnsDir, { recursive: true, force: true });
     }
