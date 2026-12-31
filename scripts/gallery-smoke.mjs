@@ -217,7 +217,7 @@ test('robots and the sitemap expose canonical pages and actual image assets', as
 });
 
 test('the shared footer and license notices show the current year', async () => {
-  const year = new Date().getUTCFullYear();
+  const year = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", year: "numeric" }).format();
   for (const path of ['/', '/license', '/licensepublic']) {
     const html = await page(path);
     const footer = html.match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/)?.[1];
