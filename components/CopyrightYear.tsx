@@ -1,21 +1,20 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { formatKolkataYear, millisecondsUntilKolkataMidnight } from "@/lib/kolkata-time";
 
 function currentYear() {
-  return new Date().getUTCFullYear();
+  return formatKolkataYear(Date.now());
 }
 
 function subscribe(refresh: () => void) {
-  // Wake at UTC midnight without relying on a rebuild or a year-long timer.
+  // Wake at Kolkata midnight without relying on a rebuild or a year-long timer.
   let timer: number;
   function schedule() {
-    const now = new Date();
-    const midnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
     timer = window.setTimeout(() => {
       refresh();
       schedule();
-    }, midnight - now.getTime());
+    }, millisecondsUntilKolkataMidnight(Date.now()));
   }
   schedule();
   document.addEventListener("visibilitychange", refresh);

@@ -1,9 +1,9 @@
-import { nowMs } from "@/lib/repos";
+import { formatKolkataDate } from "@/lib/kolkata-time";
 
 export default function LastFetchedTag() {
   return (
     <span className="last-fetched-tag">
-      Last fetched {new Date(nowMs()).toLocaleDateString()}
+      Last fetched {formatKolkataDate(Date.now())} IST
     </span>
   );
 }
