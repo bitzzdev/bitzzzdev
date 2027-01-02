@@ -38,3 +38,14 @@ opencode_error.log
 /public/me.webp
 /public/favicon.webp
 /public/icons/*.webp
+
+# Portfolio assets copied from the DNS checkout
+/public/ascii/
+/public/fonts/
+/public/gallery/
+/public/icons/
+/public/me.jpg
+/public/me.png
+/public/favicon.png
+/public/schema.json
+/public/google8c5cc6188709f829.html

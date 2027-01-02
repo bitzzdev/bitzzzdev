@@ -112,6 +112,28 @@ function cloneDnsRepo(destination) {
   console.log(`Cloned bitzzdev/dns ${DNS_REPO_BRANCH} at ${sha}`);
 }
 
+function installPortfolioAssets(checkout) {
+  const source = path.join(checkout, 'public', 'portfolio');
+  const ref = process.env.DNS_PORTFOLIO_ASSETS_REF;
+  if (ref || !fs.existsSync(source)) {
+    // Pin the initial migration until the asset bundle reaches the DNS prod branch.
+    const revision = ref || '92f62faeea210c0fb784604e0fd4cb5f9870e424';
+    if (!fs.existsSync(path.join(checkout, '.git'))) {
+      execFileSync('git', ['init', '--quiet', checkout], { stdio: 'ignore' });
+    }
+    execFileSync('git', ['-C', checkout, 'fetch', '--quiet', '--depth', '1', DNS_REPO, revision], {
+      stdio: 'ignore',
+      timeout: 120000,
+    });
+    const archive = execFileSync('git', ['-C', checkout, 'archive', 'FETCH_HEAD', 'public/portfolio'], {
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    execFileSync('tar', ['-xf', '-', '-C', checkout], { input: archive });
+  }
+  fs.cpSync(source, path.join(process.cwd(), 'public'), { recursive: true });
+  console.log('Installed portfolio asset sources from bitzzdev/dns');
+}
+
 function readFeed(dir, name, key) {
   const feed = JSON.parse(fs.readFileSync(path.join(dir, `${name}.json`), 'utf8'));
   if (!Array.isArray(feed[key])) throw new Error(`Invalid ${name}.json in DNS checkout`);
@@ -196,6 +218,12 @@ async function main() {
   let writings;
 
   if (fixture) {
+    const checkout = fs.mkdtempSync(path.join(os.tmpdir(), 'bitz-dns-assets-'));
+    try {
+      installPortfolioAssets(checkout);
+    } finally {
+      fs.rmSync(checkout, { recursive: true, force: true });
+    }
     const base = new URL(fixture);
     if (base.protocol !== 'http:' || base.hostname !== '127.0.0.1') {
       throw new Error('The DNS content fixture must be a loopback HTTP URL');
@@ -215,6 +243,7 @@ async function main() {
     const dnsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bitz-dns-'));
     try {
       cloneDnsRepo(dnsDir);
+      installPortfolioAssets(dnsDir);
       const gallery = readFeed(dnsDir, 'gallery', 'images');
       const notifications = readFeed(dnsDir, 'notifications', 'notifications');
       if (fs.existsSync(path.join(dnsDir, 'writings.json'))) {
