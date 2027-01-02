@@ -1,3 +1,4 @@
+import { HOME_PORTRAIT, shareImage } from "@/lib/share";
 
 import { galleryPath } from "@/lib/gallery-path";
 import { getPublicRepos } from "@/lib/github";
@@ -18,7 +19,7 @@ import type { Metadata } from "next";
 import JsonLd from "@/components/JsonLd";
 
 const CANONICAL_URL = "https://bitz.is-a.dev";
-const PORTRAIT_URL = "https://ipfhkjeedqyo2rxr.public.blob.vercel-storage.com/me.jpg";
+const PORTRAIT_URL = new URL(HOME_PORTRAIT.url, CANONICAL_URL).href;
 const homeTitle = "Dev Borah (Bitupan Borah) | Software Developer in Assam";
 const homeDescription = "Explore open-source projects, Linux tools and writing by Dev Borah (Bitupan Borah), a software developer from Lakhimpur, Assam, India.";
 
@@ -95,8 +96,8 @@ const personJsonLd = {
     "url": PORTRAIT_URL,
     "contentUrl": PORTRAIT_URL,
     "caption": "Dev Borah (Bitupan Borah), Software Developer",
-    "width": 1215,
-    "height": 1295
+    "width": HOME_PORTRAIT.width,
+    "height": HOME_PORTRAIT.height
   },
   "email": "bitzzdev@gmail.com",
   "jobTitle": "Software Developer",
@@ -264,7 +265,7 @@ export const metadata: Metadata = {
     canonical: "https://bitz.is-a.dev",
   },
   openGraph: {
-    images: [{ url: "/me.jpg", width: 1200, height: 630, alt: "Dev Borah (Bitupan Borah), Software Developer" }],
+    images: shareImage("/", "Dev Borah (Bitupan Borah), Software Developer"),
     type: "profile",
     locale: "en_US",
     url: "https://bitz.is-a.dev",
@@ -277,7 +278,7 @@ export const metadata: Metadata = {
     gender: "male",
   },
   twitter: {
-    images: [{ url: "/me.jpg", width: 1200, height: 630, alt: "Dev Borah (Bitupan Borah), Software Developer" }],
+    images: shareImage("/", "Dev Borah (Bitupan Borah), Software Developer"),
     card: "summary_large_image",
     site: "@bitzzdev",
     creator: "@bitzzdev",

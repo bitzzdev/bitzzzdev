@@ -216,6 +216,15 @@ test('robots and the sitemap expose canonical pages and actual image assets', as
   assert.ok(xml.includes(`<image:loc>${original}</image:loc>`));
 });
 
+test('homepage social metadata, structured data and sitemap share the portrait', async () => {
+  const portrait = 'https://bitz.is-a.dev/me.jpg';
+  const html = await page('/');
+  assert.ok(html.includes(`property="og:image" content="${portrait}"`));
+  assert.ok(html.includes(`name="twitter:image" content="${portrait}"`));
+  assert.ok(html.includes(`"contentUrl":"${portrait}"`));
+  assert.ok((await page('/sitemap.xml')).includes(`<image:loc>${portrait}</image:loc>`));
+});
+
 test('the shared footer and license notices show the current year', async () => {
   const year = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", year: "numeric" }).format();
   for (const path of ['/', '/license', '/licensepublic']) {

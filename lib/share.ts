@@ -9,6 +9,8 @@ export const sections = {
   licensepublic: ["DPPL-1.0", "Dev Personal Public License", "Licensing"],
 } as const;
 
+export const HOME_PORTRAIT = { url: "/me.jpg", width: 1280, height: 1280 } as const;
+
 const PREVIEW_BASE = "/images/previews";
 
 const STATIC_PREVIEWS: Record<string, string> = {
@@ -26,8 +28,7 @@ const STATIC_PREVIEWS: Record<string, string> = {
 export function shareImage(path: string, title: string): { url: string; width: number; height: number; alt: string }[] {
   const p = path.replace(/\/$/, "");
 
-  // Home page uses its own portrait (me.jpg), not a generated preview.
-  if (p === "/" || p === "") return [{ url: "/me.jpg", width: 1200, height: 630, alt: title }];
+  if (p === "") return [{ ...HOME_PORTRAIT, alt: title }];
 
   const name = STATIC_PREVIEWS[p];
   if (name) {

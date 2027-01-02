@@ -1,3 +1,4 @@
+import { HOME_PORTRAIT } from "@/lib/share";
 import { galleryPath } from "@/lib/gallery-path";
 import type { MetadataRoute } from "next";
 import { dnsUrl, getGalleryImages, getWritingPosts } from "@/lib/content";
@@ -14,7 +15,7 @@ function modified(value: string) {
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [
-    { url: site + "/", images: ["https://ipfhkjeedqyo2rxr.public.blob.vercel-storage.com/me.jpg"] },
+    { url: site + "/", images: [new URL(HOME_PORTRAIT.url, site).href] },
     ...["xeh", "gallery", "writings", "license", "licensepublic", "notifications"]
       .map((path) => ({ url: site + "/" + path })),
   ];
