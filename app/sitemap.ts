@@ -3,6 +3,8 @@ import { galleryPath } from "@/lib/gallery-path";
 import type { MetadataRoute } from "next";
 import { dnsUrl, getGalleryImages, getWritingPosts } from "@/lib/content";
 
+export const dynamic = "force-static";
+
 const site = "https://bitz.is-a.dev";
 function modified(value: string) {
   const date = new Date(value);
