@@ -12,7 +12,7 @@ export default function robots(): MetadataRoute.Robots {
       },
       {
         userAgent: "Googlebot-Image",
-        allow: ["/favicon.png", "/gallery/"],
+        allow: ["/favicon.webp", "/gallery/"],
         disallow: ["/ascii/", "/ascii-posters/"],
       },
     ],

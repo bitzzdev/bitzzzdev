@@ -18,44 +18,44 @@ const SKILL_CATEGORIES: SkillCategory[] = [
   {
     title: "languages",
     skills: [
-      { name: "Rust", icon: "/icons/rust.svg" },
-      { name: "C++", icon: "/icons/cpp.svg" },
-      { name: "C", icon: "/icons/c.svg" },
-      { name: "Python", icon: "/icons/python.svg" },
-      { name: "JavaScript", icon: "/icons/javascript.svg", iconDark: "/icons/javascript-dark.svg" },
+      { name: "Rust", icon: "/icons/rust.webp" },
+      { name: "C++", icon: "/icons/cpp.webp" },
+      { name: "C", icon: "/icons/c.webp" },
+      { name: "Python", icon: "/icons/python.webp" },
+      { name: "JavaScript", icon: "/icons/javascript.webp", iconDark: "/icons/javascript-dark.webp" },
     ],
   },
   {
     title: "systems & os",
     skills: [
-      { name: "Arch Linux", icon: "/icons/arch-linux.svg" },
-      { name: "Linux", icon: "/icons/linux.svg", iconDark: "/icons/linux-dark.svg" },
-      { name: "Hyprland", icon: "/icons/hyprland.svg" },
+      { name: "Arch Linux", icon: "/icons/arch-linux.webp" },
+      { name: "Linux", icon: "/icons/linux.webp", iconDark: "/icons/linux-dark.webp" },
+      { name: "Hyprland", icon: "/icons/hyprland.webp" },
     ],
   },
   {
     title: "cloud & infra",
     skills: [
-      { name: "Azure VPS", icon: "/icons/azure.svg" },
-      { name: "Firebase", icon: "/icons/firebase.svg" },
+      { name: "Azure VPS", icon: "/icons/azure.webp" },
+      { name: "Firebase", icon: "/icons/firebase.webp" },
     ],
   },
   {
     title: "cli & shells",
     skills: [
-      { name: "Fish", icon: "/icons/fish.svg", iconDark: "/icons/fish-dark.svg" },
-      { name: "Bash", icon: "/icons/bash.svg", iconDark: "/icons/bash-dark.svg" },
-      { name: "CircleCI", icon: "/icons/circleci-light.svg", iconDark: "/icons/circleci.svg", alt: "CircleCI icon" },
-      { name: "Google Cloud Shell", icon: "/icons/google-cloud-shell.svg" },
+      { name: "Fish", icon: "/icons/fish.webp", iconDark: "/icons/fish-dark.webp" },
+      { name: "Bash", icon: "/icons/bash.webp", iconDark: "/icons/bash-dark.webp" },
+      { name: "CircleCI", icon: "/icons/circleci-light.webp", iconDark: "/icons/circleci.webp", alt: "CircleCI icon" },
+      { name: "Google Cloud Shell", icon: "/icons/google-cloud-shell.webp" },
     ],
   },
   {
     title: "dev & tools",
     skills: [
-      { name: "Zed", icon: "/icons/zed.svg", iconDark: "/icons/zed-dark.svg" },
-      { name: "Neovim", icon: "/icons/neovim.svg" },
-      { name: "Git", icon: "/icons/git.svg" },
-      { name: "GitHub", icon: "/icons/github.svg", iconDark: "/icons/github-dark.svg" },
+      { name: "Zed", icon: "/icons/zed.webp", iconDark: "/icons/zed-dark.webp" },
+      { name: "Neovim", icon: "/icons/neovim.webp" },
+      { name: "Git", icon: "/icons/git.webp" },
+      { name: "GitHub", icon: "/icons/github.webp", iconDark: "/icons/github-dark.webp" },
     ],
   },
 ];

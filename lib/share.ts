@@ -9,7 +9,7 @@ export const sections = {
   licensepublic: ["DPPL-1.0", "Dev Personal Public License", "Licensing"],
 } as const;
 
-export const HOME_PORTRAIT = { url: "/me.jpg", width: 1280, height: 1280 } as const;
+export const HOME_PORTRAIT = { url: "/me.webp", width: 1280, height: 1280 } as const;
 
 const PREVIEW_BASE = "/images/previews";
 
@@ -32,20 +32,20 @@ export function shareImage(path: string, title: string): { url: string; width: n
 
   const name = STATIC_PREVIEWS[p];
   if (name) {
-    return [{ url: `${PREVIEW_BASE}/${name}.png`, width: 1200, height: 630, alt: title }];
+    return [{ url: `${PREVIEW_BASE}/${name}.webp`, width: 1200, height: 630, alt: title }];
   }
 
   // Dynamic sub-pages each get their own committed preview PNG.
   const galleryMatch = p.match(/^\/gallery\/(.+)$/);
   if (galleryMatch) {
-    return [{ url: `${PREVIEW_BASE}/gallery-${galleryMatch[1]}.png`, width: 1200, height: 630, alt: title }];
+    return [{ url: `${PREVIEW_BASE}/gallery-${galleryMatch[1]}.webp`, width: 1200, height: 630, alt: title }];
   }
 
   const writingsMatch = p.match(/^\/writings\/(.+)$/);
   if (writingsMatch) {
-    return [{ url: `${PREVIEW_BASE}/writings-${writingsMatch[1]}.png`, width: 1200, height: 630, alt: title }];
+    return [{ url: `${PREVIEW_BASE}/writings-${writingsMatch[1]}.webp`, width: 1200, height: 630, alt: title }];
   }
 
   // Fallback for any unanticipated path.
-  return [{ url: "/me.png", width: 1200, height: 630, alt: title }];
+  return [{ ...HOME_PORTRAIT, alt: title }];
 }

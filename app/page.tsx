@@ -209,7 +209,7 @@ const brandJsonLd = {
   "name": "Bitz",
   "alternateName": ["bitzzdev", "Dev Borah"],
   "url": CANONICAL_URL,
-  "logo": `${CANONICAL_URL}/favicon.png`,
+  "logo": `${CANONICAL_URL}/favicon.webp`,
   "founder": {
     "@id": `${CANONICAL_URL}/#person`
   }

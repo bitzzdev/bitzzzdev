@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -47,17 +48,11 @@ async function render(page) {
   assert.equal(url.origin, origin);
 
   const response = await request(image);
-  const contentType = response.headers.get('content-type') ?? '';
-  assert.match(contentType, /^image\/(png|jpeg)/);
+  assert.match(response.headers.get('content-type') ?? '', /^image\/webp/);
   const bytes = Buffer.from(await response.arrayBuffer());
-  if (contentType.startsWith('image/png')) {
-    assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
-    assert.equal(bytes.readUInt32BE(16), 1200);
-    assert.equal(bytes.readUInt32BE(20), 630);
-  } else {
-    // Home page uses me.jpg (JPEG portrait); other pages keep me.png (PNG).
-    assert.equal(bytes.subarray(0, 3).toString('hex'), 'ffd8ff');
-  }
+  const metadata = await sharp(bytes).metadata();
+  assert.equal(metadata.format, 'webp');
+  assert.deepEqual([metadata.width, metadata.height], url.pathname === '/me.webp' ? [1280, 1280] : [1200, 630]);
   const sha256 = createHash('sha256').update(bytes).digest('hex');
   console.log(page, image);
   return { page, title: tags.get('og:title'), description: tags.get('og:description'), image, sha256 };

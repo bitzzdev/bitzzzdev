@@ -8,10 +8,10 @@ import { after, before, test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const original = '/gallery-assets/test-0.jpg-1280.webp';
-const external = 'https://example.com/test.jpg';
+const secondImage = '/gallery-assets/test-1.jpg-320.webp';
 const site = 'http://127.0.0.1:3091';
 const description = 'A long caption with the full text available on the detail page.';
-const images = [original, external].map((url, index) => ({
+const images = [original, secondImage].map((url, index) => ({
   filename: `test-${index}.jpg`,
   title: `Test image ${index}`,
   description,
@@ -39,8 +39,10 @@ const fixture = createServer(async (req, res) => {
     return;
   }
   res.setHeader('Content-Type', 'application/json');
-  const gallery = { images: [{ ...images[0], url: `http://127.0.0.1:${fixture.address().port}/source.jpg` }, images[1]] };
-  res.end(JSON.stringify(req.url === '/gallery.json' ? gallery : req.url === '/notifications.json' ? { notifications } : { posts }));
+  const source = `http://127.0.0.1:${fixture.address().port}/source.jpg`;
+  const gallery = { images: images.map(image => ({ ...image, url: source })) };
+  const writings = { posts: posts.map(post => ({ ...post, content: `${post.content}\n\n![Example photograph](${source})` })) };
+  res.end(JSON.stringify(req.url === '/gallery.json' ? gallery : req.url === '/notifications.json' ? { notifications } : writings));
 });
 let next;
 
@@ -93,7 +95,7 @@ test('gallery cards use responsive thumbnails and keep their captions', async ()
   assert.match(thumbnails[0], /loading="lazy"/);
   assert.match(thumbnails[0], /sizes="auto,/);
   assert.match(thumbnails[0], /srcSet="[^"]+320[.]webp 320w,[^"]+640[.]webp 640w/i);
-  assert.match(thumbnails[1], /src="https:\/\/example\.com\/test\.jpg"/);
+  assert.ok(thumbnails[1].includes(`src="${secondImage}"`));
   assert.match(html, /<figcaption class="gallery-caption">/);
   assert.ok(html.includes(description));
 });
@@ -215,7 +217,7 @@ test('robots and the sitemap expose canonical pages and actual image assets', as
 });
 
 test('homepage social metadata, structured data and sitemap share the portrait', async () => {
-  const portrait = 'https://bitz.is-a.dev/me.jpg';
+  const portrait = 'https://bitz.is-a.dev/me.webp';
   const html = await page('/');
   assert.ok(html.includes(`property="og:image" content="${portrait}"`));
   assert.ok(html.includes(`name="twitter:image" content="${portrait}"`));
@@ -240,11 +242,14 @@ test('the shared footer and license notices show the current year', async () => 
 test('writings pages use static OG image and unknown share paths return 404', async () => {
   for (const { slug } of posts) {
     const html = await page('/writings/' + slug);
-    const image = '/images/previews/writings-' + slug + '.png';
+    const image = '/images/previews/writings-' + slug + '.webp';
     assert.ok(html.includes(`property="og:image" content="https://bitz.is-a.dev${image}"`));
+    const embedded = html.match(/<img[^>]+src="(\/gallery-assets\/writing-[^"]+[.]webp)"[^>]*>/)?.[1];
+    assert.ok(embedded);
+    assert.equal((await fetch(site + embedded)).headers.get('content-type'), 'image/webp');
     const response = await fetch(site + image);
     assert.equal(response.status, 200);
-    assert.match(response.headers.get('content-type'), /^image\/png/);
+    assert.match(response.headers.get('content-type'), /^image\/webp/);
   }
   // Dynamic share-image routes are removed; any /share/ path returns 404.
   assert.equal((await fetch(site + '/share/writings/missing')).status, 404);

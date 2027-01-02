@@ -1,9 +1,6 @@
-// Generate static link preview images for all pages using pure Node.js.
-// No browser, no external dependencies, no Vercel serverless image resources.
-// Outputs 1200x630 PNG files to public/images/previews/ committed to the repo.
 import fs from 'fs';
 import path from 'path';
-import zlib from 'zlib';
+import sharp from 'sharp';
 
 const PREVIEW_DIR = path.join(process.cwd(), 'public', 'images', 'previews');
 const WIDTH = 1200;
@@ -98,60 +95,21 @@ function drawText(text, cx, cy, color = FG, scale = 2) {
   }
 }
 
-function crc32(buf) {
-  const table = new Uint32Array(256);
-  for (let i = 0; i < 256; i++) {
-    let c = i;
-    for (let j = 0; j < 8; j++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
-    table[i] = c >>> 0;
-  }
-  let crc = 0xffffffff >>> 0;
-  for (let i = 0; i < buf.length; i++) crc = ((crc >>> 8) ^ table[(crc ^ buf[i]) & 0xff]) >>> 0;
-  return (crc ^ 0xffffffff) >>> 0;
-}
-
-function u32(n) {
-  const b = Buffer.alloc(4);
-  b.writeUInt32BE(n >>> 0, 0);
-  return b;
-}
-
-function chunk(type, data) {
-  const len = u32(data.length);
-  const typeBuf = Buffer.from(type, 'ascii');
-  const crcBuf = Buffer.alloc(4);
-  crcBuf.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])) >>> 0, 0);
-  return Buffer.concat([len, typeBuf, data, crcBuf]);
-}
-
-function writePNG(w, h, pixels) {
-  const raw = Buffer.alloc(w * h * 4 + h);
-  for (let y = 0; y < h; y++) {
-    raw[y * (w * 4 + 1)] = 0;
-    pixels.copy(raw, y * (w * 4 + 1) + 1, y * w * 4, (y + 1) * w * 4);
-  }
-  const compressed = zlib.deflateRawSync(raw, { level: 9 });
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(w, 0);
-  ihdr.writeUInt32BE(h, 4);
-  ihdr[8] = 8;
-  ihdr[9] = 6;
-  ihdr[10] = 0;
-  ihdr[11] = 0;
-  ihdr[12] = 0;
-  const sig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-  const idat = chunk('IDAT', compressed);
-  const iend = chunk('IEND', Buffer.alloc(0));
-  return Buffer.concat([sig, chunk('IHDR', ihdr), idat, iend]);
-}
-
 // Matches lib/gallery-path.ts gallerySlug() so preview names match route params.
 function gallerySlug(filename) {
   if (/^(nature1|nature2)\.jpg$/.test(filename)) return filename.slice(0, -4);
   return filename;
 }
 
+fs.rmSync(PREVIEW_DIR, { recursive: true, force: true });
 fs.mkdirSync(PREVIEW_DIR, { recursive: true });
+await sharp('public/me.jpg').autoOrient().webp({ quality: 84 }).toFile('public/me.webp');
+await sharp('public/favicon.png').webp({ lossless: true }).toFile('public/favicon.webp');
+const iconDir = path.join('public', 'icons');
+await Promise.all(fs.readdirSync(iconDir).filter(name => name.endsWith('.svg')).map(name =>
+  sharp(path.join(iconDir, name)).resize(76, 76, { fit: 'inside' }).webp({ lossless: true })
+    .toFile(path.join(iconDir, name.replace(/\.svg$/, '.webp'))),
+));
 
 const generated = [];
 
@@ -165,7 +123,7 @@ const SECTIONS = [
   { name: 'xeh', title: 'XEH', subtitle: 'Independent open-source engineering' },
 ];
 
-function render(name, title, subtitle) {
+async function render(name, title, subtitle) {
   for (let i = 0; i < buf.length; i += 4) {
     buf[i] = BG[0]; buf[i + 1] = BG[1]; buf[i + 2] = BG[2]; buf[i + 3] = 255;
   }
@@ -174,14 +132,14 @@ function render(name, title, subtitle) {
   }
   drawText(title, WIDTH / 2, HEIGHT / 2 - 20, FG, 3);
   drawText(subtitle, WIDTH / 2, HEIGHT / 2 + 30, [0xb0, 0xb0, 0xb0], 2);
-  const png = writePNG(WIDTH, HEIGHT, buf);
-  const out = path.join(PREVIEW_DIR, `${name}.png`);
-  fs.writeFileSync(out, png);
+  const out = path.join(PREVIEW_DIR, `${name}.webp`);
+  const { size } = await sharp(buf, { raw: { width: WIDTH, height: HEIGHT, channels: 4 } })
+    .webp({ lossless: true }).toFile(out);
   generated.push(name);
-  console.log(`generated ${name} -> images/previews/${name}.png (${png.length} bytes)`);
+  console.log(`generated ${name} -> images/previews/${name}.webp (${size} bytes)`);
 }
 
-for (const s of SECTIONS) render(s.name, s.title, s.subtitle);
+for (const s of SECTIONS) await render(s.name, s.title, s.subtitle);
 
 // --- Dynamic gallery items (param = gallerySlug(filename)) ---
 try {
@@ -189,7 +147,7 @@ try {
   for (const img of (gallery.images || [])) {
     if (img.hidden) continue;
     const param = gallerySlug(img.filename);
-    render(`gallery-${param}`, img.title, img.category || 'gallery');
+    await render(`gallery-${param}`, img.title, img.category || 'gallery');
   }
 } catch (e) {
   console.warn('gallery dynamic previews skipped:', e.message);
@@ -201,7 +159,7 @@ try {
   const posts = writingsData.posts || [];
   for (const post of posts) {
     if (!post.published) continue;
-    render(`writings-${post.slug}`, post.title, post.category || 'writing');
+    await render(`writings-${post.slug}`, post.title, post.category || 'writing');
   }
 } catch (e) {
   console.warn('writing dynamic previews skipped:', e.message);

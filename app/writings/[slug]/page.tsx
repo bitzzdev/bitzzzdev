@@ -118,14 +118,14 @@ export default async function WritingPostPage({ params }: WritingPostPageProps) 
           name: 'Bitz',
           logo: {
             '@type': 'ImageObject',
-            url: 'https://bitz.is-a.dev/favicon.png',
+            url: 'https://bitz.is-a.dev/favicon.webp',
           },
         },
         mainEntityOfPage: {
           '@type': 'WebPage',
           '@id': `https://bitz.is-a.dev/writings/${slug}`,
         },
-        image: `https://bitz.is-a.dev/favicon.png`,
+        image: `https://bitz.is-a.dev/favicon.webp`,
         keywords: post.tags.join(', '),
         articleSection: post.category,
         ...(isSubstack && { url: post.url }),

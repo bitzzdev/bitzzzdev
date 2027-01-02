@@ -34,9 +34,7 @@ const paperMono = localFont({
 // Canonical site domain
 const CANONICAL_URL = "https://bitz.is-a.dev";
 
-// Portrait is hosted on the free Vercel Blob CDN instead of the git repo
-// (https://vercel.com/docs/vercel-blob). Keep in sync with AboutHalftoneImage.
-const PORTRAIT_URL = "https://ipfhkjeedqyo2rxr.public.blob.vercel-storage.com/me.jpg";
+const PORTRAIT_URL = "/me.webp";
 
 export const metadata: Metadata = {
   metadataBase: new URL(CANONICAL_URL),
@@ -64,8 +62,8 @@ export const metadata: Metadata = {
     images: [
       {
         url: PORTRAIT_URL,
-        width: 1215,
-        height: 1295,
+        width: 1280,
+        height: 1280,
         alt: "Dev Borah (Bitupan Borah), Software Developer",
       },
     ],
@@ -80,9 +78,9 @@ export const metadata: Metadata = {
     images: [PORTRAIT_URL],
   },
   icons: {
-    icon: "/favicon.png",
-    shortcut: "/favicon.png",
-    apple: "/favicon.png",
+    icon: "/favicon.webp",
+    shortcut: "/favicon.webp",
+    apple: "/favicon.webp",
   },
   verification: {
     google: "google8c5cc6188709f829",

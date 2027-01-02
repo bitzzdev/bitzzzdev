@@ -34,3 +34,7 @@ opencode_error.log
 /public/gallery-assets/
 
 /public/images/previews/
+
+/public/me.webp
+/public/favicon.webp
+/public/icons/*.webp

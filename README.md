@@ -178,7 +178,7 @@ Edit [repos.json](https://github.com/bitzzdev/dns/blob/prod/repos.json) in the D
 
 Vercel serves `out/` as static files. Run `npm start` to preview the export locally. The former admin, upload, and maintenance endpoints are retained in `server-only/` for reference. Writings use the DNS snapshot when present, then Substack, then the markdown in `content/writings/`. Set `DNS_REPO_BRANCH` to build from a different DNS branch.
 
-The build also generates the static Open Graph cards. Run `npm run previews` after the build to validate the public card routes.
+The build encodes the homepage portrait as `/me.webp`, generates custom WebP cards for other pages, and converts gallery and Markdown images into local WebP files. Run `npm run previews` after the build to validate the public card routes.
 
 ### Notifications
 
