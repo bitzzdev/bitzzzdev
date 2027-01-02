@@ -176,7 +176,7 @@ Edit [repos.json](https://github.com/bitzzdev/dns/blob/prod/repos.json) in the D
 
 `npm run build` clones the [DNS repository](https://github.com/bitzzdev/dns) at its `prod` branch. It builds responsive WebP gallery assets, snapshots announcements and contribution counts, and exports the public site to `out/`. Counts and announcements update when the site is rebuilt.
 
-Vercel serves `out/` as static files. Run `npm start` to preview the export locally. The former admin, upload, and maintenance endpoints are retained in `server-only/` for reference. Writings use the DNS snapshot when present, then Substack, then the markdown in `content/writings/`. Portrait, fonts, icons, and other public asset sources live under `public/portfolio/` in that same checkout. The build copies them before compiling.
+Vercel serves `out/` as static files. Run `npm start` to preview the export locally. The former admin, upload, and maintenance endpoints are retained in `server-only/` for reference. Writings use `writings.json` from DNS. If that file is absent, the build uses the Markdown in `content/writings/`. Portrait, fonts, icons, and other public asset sources live under `public/portfolio/` in that same checkout. The build copies them before compiling.
 
 The build encodes the homepage portrait as `/me.webp`, generates custom WebP cards for other pages, and converts gallery and Markdown images into local WebP files. Run `npm run previews` after the build to validate the public card routes.
 
