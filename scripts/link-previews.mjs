@@ -8,7 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 const origin = 'https://bitz.is-a.dev';
 const local = 'http://127.0.0.1:3199';
 const server = spawn(process.execPath, [
-  'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '3199',
+  'scripts/serve-export.mjs', '3199',
 ], { stdio: 'inherit' });
 
 async function request(url) {

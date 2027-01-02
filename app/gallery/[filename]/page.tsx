@@ -14,6 +14,8 @@ interface GalleryImagePageProps {
   params: Promise<{ filename: string }>;
 }
 
+export const dynamicParams = false;
+
 export async function generateStaticParams() {
   const images = (await getGalleryImages()).filter(img => !img.hidden && !img.filename.startsWith('.'));
   return images.map((img) => ({ filename: gallerySlug(img.filename) }));
@@ -135,7 +137,7 @@ export default async function GalleryImagePage({ params }: GalleryImagePageProps
                 </div>
               </header>
 
-              <GalleryImageZoom imageUrl={imageUrl} alt={image.title} width={image.width} height={image.height} />
+              <GalleryImageZoom imageUrl={imageUrl} alt={image.title} variants={image.variants} width={image.width} height={image.height} />
             </article>
           </div>
         </section>

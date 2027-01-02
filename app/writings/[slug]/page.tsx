@@ -32,6 +32,8 @@ function formatPublished(dateStr: string): string {
   });
 }
 
+export const dynamicParams = false;
+
 export async function generateStaticParams() {
   const posts = await getWritingPosts();
   return posts.map(post => ({ slug: post.slug }));

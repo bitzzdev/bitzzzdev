@@ -13,6 +13,9 @@ interface GalleryImageProps {
   category: string;
   tags: string[];
   src: string;
+  variants?: { url: string; width: number }[];
+  width?: number;
+  height?: number;
 }
 
 interface GalleryGridProps {
@@ -72,10 +75,13 @@ export default function GalleryGrid({ images, categories }: GalleryGridProps) {
                 href={galleryPath(img.filename)}
                 className="gallery-link"
                 aria-label={`View ${img.title}`}
-                prefetch
+                prefetch={false}
               >
                 <GalleryImage
                   src={img.src}
+                  variants={img.variants}
+                  width={img.width}
+                  height={img.height}
                   alt=""
                   placement="grid"
                   className="gallery-image"

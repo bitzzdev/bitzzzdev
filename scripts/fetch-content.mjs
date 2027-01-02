@@ -3,6 +3,7 @@ import path from 'path';
 import { execFileSync } from 'child_process';
 import os from 'os';
 import matter from 'gray-matter';
+import sharp from 'sharp';
 
 const DNS_REPO = 'https://github.com/bitzzdev/dns.git';
 const DNS_REPO_BRANCH = process.env.DNS_REPO_BRANCH || 'prod';
@@ -118,8 +119,26 @@ function writeFeed(name, feed) {
   fs.writeFileSync(path.join(OUT_DIR, `${name}.json`), JSON.stringify(feed, null, 2));
 }
 
+async function optimizeImage(image, filename, input) {
+  fs.mkdirSync(GALLERY_PUBLIC_DIR, { recursive: true });
+  const metadata = await sharp(input).metadata();
+  const maxWidth = Math.min(metadata.autoOrient.width, 1600);
+  const widths = [320, 640, 1024].filter(width => width < maxWidth).concat(maxWidth);
+  const outputs = await Promise.all(widths.map(async width => {
+    const name = `${filename}-${width}.webp`;
+    const info = await sharp(input).autoOrient().resize({ width, height: 1800, fit: 'inside' })
+      .webp({ quality: width <= 640 ? 68 : 76 })
+      .toFile(path.join(GALLERY_PUBLIC_DIR, name));
+    return { url: `/gallery-assets/${encodeURIComponent(name)}`, width: info.width, height: info.height };
+  }));
+  const largest = outputs.at(-1);
+  const variants = [...new Map(outputs.map(({ url, width }) => [width, { url, width }])).values()];
+  return { ...image, ...largest, variants };
+}
+
 async function main() {
   fs.mkdirSync(OUT_DIR, { recursive: true });
+  fs.rmSync(GALLERY_PUBLIC_DIR, { recursive: true, force: true });
   const fixture = process.env.DNS_CONTENT_FIXTURE_URL;
   let writings;
 
@@ -131,7 +150,16 @@ async function main() {
     for (const name of ['gallery', 'notifications', 'writings']) {
       const feed = await fetchJSON(new URL(`/${name}.json`, base));
       if (name === 'writings') writings = feed;
-      else writeFeed(name, feed);
+      else if (name === 'gallery') {
+        const images = await Promise.all(feed.images.map(async image => {
+          const source = new URL(image.url);
+          if (source.origin !== base.origin) return image;
+          const response = await fetch(source);
+          if (!response.ok) throw new Error('Unable to read test gallery image');
+          return optimizeImage(image, path.basename(image.filename), Buffer.from(await response.arrayBuffer()));
+        }));
+        writeFeed(name, { images });
+      } else writeFeed(name, feed);
     }
   } else {
     const dnsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bitz-dns-'));
@@ -143,7 +171,7 @@ async function main() {
         writings = readFeed(dnsDir, 'writings', 'posts');
       }
 
-      const images = gallery.images.filter(image => !image.hidden).map(image => {
+      const images = await Promise.all(gallery.images.filter(image => !image.hidden).map(async image => {
         // Images stored in DNS use its /public/images/ URL or their filename.
         const resource = image.url?.match(/\/public\/images\/([^/?#]+)$/)?.[1];
         if (image.url && !resource) return image;
@@ -151,24 +179,13 @@ async function main() {
         if (!filename || filename !== path.basename(filename) || filename === '.' || filename === '..') {
           throw new Error('Invalid gallery image filename in DNS checkout');
         }
-        fs.mkdirSync(GALLERY_PUBLIC_DIR, { recursive: true });
-        fs.copyFileSync(path.join(dnsDir, 'public', 'images', filename), path.join(GALLERY_PUBLIC_DIR, filename));
-        return { ...image, url: `/gallery-assets/${encodeURIComponent(filename)}` };
-      });
+        return optimizeImage(image, filename, path.join(dnsDir, 'public', 'images', filename));
+      }));
       writeFeed('gallery', { ...gallery, images });
       writeFeed('notifications', notifications);
       const repos = readFeed(dnsDir, 'repos', 'repos');
       writeFeed('repos', repos);
       console.log(`Prepared ${images.length} gallery entries, ${notifications.notifications.length} notifications and ${repos.repos.length} curated projects from DNS`);
-    } catch (e) {
-      console.warn('✗ failed to read content from DNS repo:', e.message);
-      console.warn('✗ writing empty content files');
-      fs.writeFileSync(path.join(OUT_DIR, 'gallery.json'), JSON.stringify({ images: [] }, null, 2));
-      fs.writeFileSync(path.join(OUT_DIR, 'notifications.json'), JSON.stringify({ notifications: [] }, null, 2));
-      if (!writings) {
-        fs.writeFileSync(path.join(OUT_DIR, 'writings.json'), JSON.stringify({ posts: [] }, null, 2));
-      }
-      fs.writeFileSync(path.join(OUT_DIR, 'repos.json'), JSON.stringify({ repos: [] }, null, 2));
     } finally {
       fs.rmSync(dnsDir, { recursive: true, force: true });
     }

@@ -20,8 +20,7 @@ function rememberRead(notices: Notice[]) {
   try { localStorage.setItem(readKey, JSON.stringify([...read])); } catch { /* Session fallback. */ }
 }
 
-export default function NotificationToasts({ children }: { children: ReactNode }) {
-  const [notices, setNotices] = useState<Notice[]>([]);
+export default function NotificationToasts({ children, notices }: { children: ReactNode; notices: Notice[] }) {
   const [unread, setUnread] = useState(false);
 
   function markRead() {
@@ -31,7 +30,6 @@ export default function NotificationToasts({ children }: { children: ReactNode }
   const [visible, setVisible] = useState<Notice[]>([]);
 
   useEffect(() => {
-    const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     function readSeen() {
       try {
@@ -40,35 +38,27 @@ export default function NotificationToasts({ children }: { children: ReactNode }
       } catch { /* Storage may be disabled. Keep this visit's state in memory. */ }
     }
 
-    async function load() {
-      try {
-        const response = await fetch("/api/notifications", { signal: controller.signal });
-        if (!response.ok) return;
-        const { notifications }: { notifications: Notice[] } = await response.json();
-        if (controller.signal.aborted) return;
-        try {
-          const stored: unknown = JSON.parse(localStorage.getItem(readKey) ?? "[]");
-          if (Array.isArray(stored)) for (const id of stored) if (typeof id === "string") read.add(id);
-        } catch { /* Storage may be disabled. */ }
-        if (window.location.pathname.replace(/\/$/, "") === "/notifications") rememberRead(notifications);
-        setNotices(notifications);
-        setUnread(notifications.some(notice => !read.has(notice.id)));
-        function showBatch() {
-          readSeen();
-          const batch = notifications.filter(notice => !seen.has(notice.id)).slice(0, stackSize);
-          setVisible(batch);
-          if (!batch.length) return;
-          for (const notice of batch) seen.add(notice.id);
-          try { localStorage.setItem(key, JSON.stringify([...seen])); } catch { /* Session fallback. */ }
-          timer = setTimeout(showBatch, 3250);
-        }
-        if (!controller.signal.aborted) showBatch();
-      } catch { /* The feed can be temporarily unavailable. */ }
+    function showBatch() {
+      readSeen();
+      const batch = notices.filter(notice => !seen.has(notice.id)).slice(0, stackSize);
+      setVisible(batch);
+      if (!batch.length) return;
+      for (const notice of batch) seen.add(notice.id);
+      try { localStorage.setItem(key, JSON.stringify([...seen])); } catch { /* Session fallback. */ }
+      timer = setTimeout(showBatch, 3250);
     }
 
-    void load();
-    return () => { controller.abort(); clearTimeout(timer); };
-  }, []);
+    timer = setTimeout(() => {
+      try {
+        const stored: unknown = JSON.parse(localStorage.getItem(readKey) ?? "[]");
+        if (Array.isArray(stored)) for (const id of stored) if (typeof id === "string") read.add(id);
+      } catch { /* Storage may be disabled. */ }
+      if (window.location.pathname.replace(/\/$/, "") === "/notifications") rememberRead(notices);
+      setUnread(notices.some(notice => !read.has(notice.id)));
+      showBatch();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [notices]);
 
   return (
     <NotificationContext.Provider value={{ unread, markRead }}>

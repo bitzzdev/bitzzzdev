@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { after, before, test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 
-const original = 'https://devdns.vercel.app/public/images/test.jpg';
+const original = '/gallery-assets/test-0.jpg-1280.webp';
 const external = 'https://example.com/test.jpg';
 const site = 'http://127.0.0.1:3091';
 const description = 'A long caption with the full text available on the detail page.';
@@ -32,9 +32,15 @@ const notifications = [
   { id: 'inactive', name: 'Inactive test notice', description: 'Hidden.', active: false },
 ];
 
-const fixture = createServer((req, res) => {
+const fixture = createServer(async (req, res) => {
+  if (req.url === '/source.jpg') {
+    res.setHeader('Content-Type', 'image/jpeg');
+    res.end(await readFile('public/me.jpg'));
+    return;
+  }
   res.setHeader('Content-Type', 'application/json');
-  res.end(JSON.stringify(req.url === '/gallery.json' ? { images } : req.url === '/notifications.json' ? { notifications } : { posts }));
+  const gallery = { images: [{ ...images[0], url: `http://127.0.0.1:${fixture.address().port}/source.jpg` }, images[1]] };
+  res.end(JSON.stringify(req.url === '/gallery.json' ? gallery : req.url === '/notifications.json' ? { notifications } : { posts }));
 });
 let next;
 
@@ -55,7 +61,7 @@ before(async () => {
   assert.equal(buildStatus, 0, 'Next.js build failed');
 
   next = spawn(process.execPath, [
-    'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '3091',
+    'scripts/serve-export.mjs', '3091',
   ], options);
 
   for (let attempt = 0; attempt < 60 && next.exitCode === null; attempt++) {
@@ -86,19 +92,21 @@ test('gallery cards use responsive thumbnails and keep their captions', async ()
   assert.equal(thumbnails?.length, 2);
   assert.match(thumbnails[0], /loading="lazy"/);
   assert.match(thumbnails[0], /sizes="auto,/);
-  assert.match(thumbnails[0], /srcSet="[^"]+&amp;q=55 \d+w,[^"]+&amp;q=55 \d+w/i);
+  assert.match(thumbnails[0], /srcSet="[^"]+320[.]webp 320w,[^"]+640[.]webp 640w/i);
   assert.match(thumbnails[1], /src="https:\/\/example\.com\/test\.jpg"/);
   assert.match(html, /<figcaption class="gallery-caption">/);
   assert.ok(html.includes(description));
 });
 
-test('gallery detail uses lower mobile quality and links to the original', async () => {
+test('gallery detail uses prebuilt WebP sizes and links to the largest image', async () => {
   const html = await page('/gallery/test-0.jpg');
   const figure = html.match(/<figure class="gallery-image-figure">.*?<\/figure>/)?.[0];
   assert.ok(figure);
   assert.ok(figure.includes(`href="${original}"`));
-  assert.match(figure, /<source media="\(max-width: 768px\)"[^>]*&amp;q=60/);
-  assert.match(figure, /<img[^>]*&amp;q=72/);
+  assert.match(figure, /srcSet="[^"]+1280[.]webp 1280w/i);
+  const image = await fetch(site + original);
+  assert.equal(image.status, 200);
+  assert.equal(image.headers.get('content-type'), 'image/webp');
   assert.match(html, /<p class="gallery-image-desc">A long caption/);
 });
 
@@ -107,13 +115,7 @@ test('the annual Wave uses 53 weekly buckets and covers the current UTC year', a
   const graph = html.match(/<section [^>]*id="contribution-graph"[^>]*>(.*?)<\/section>/s)?.[1];
   assert.ok(graph);
   assert.match(graph, /Last fetched/);
-  const today = new Date().toISOString().slice(0, 10);
-  const response = await fetch(`${site}/api/contributions`);
-  assert.equal(response.status, 200);
-  const { data } = await response.json();
-  assert.equal(data.length, 365);
-  assert.equal(data.at(-1).date, today);
-  assert.equal(new Set(data.map(day => day.date)).size, 365);
+  assert.equal((await fetch(site + '/api/contributions')).status, 404);
   for (const label of ['Category', 'Graph style', 'Art variant', 'Animation mode',
     'Color', 'Background', 'Date range', 'Theme', 'Appearance', 'Typeface']) {
     assert.ok(graph.includes(`aria-label="${label}"`), `Missing ${label} tree`);
@@ -129,12 +131,16 @@ test('the annual Wave uses 53 weekly buckets and covers the current UTC year', a
   assert.doesNotMatch(wave, /NaN|Infinity/);
 });
 
-test('the contribution graph renders and advances while the page stays open', async () => {
+test('the static contribution graph renders and changes range without requesting APIs', async () => {
   const browser = await chromium.launch();
   try {
     for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
       const tab = await browser.newPage({ viewport, reducedMotion: 'reduce' });
       const errors = [];
+      const apiRequests = [];
+      tab.on('request', request => {
+        if (new URL(request.url()).pathname.startsWith('/api/')) apiRequests.push(request.url());
+      });
       tab.on('pageerror', error => errors.push(error.message));
       const now = Date.now();
       await tab.clock.install({ time: now });
@@ -168,17 +174,9 @@ test('the contribution graph renders and advances while the page stays open', as
 
       await plot.getByRole('tree', { name: 'Date range', exact: true })
         .getByRole('treeitem', { name: '7 days', exact: true }).click();
-      const tomorrow = new Date(now + 86400000).toISOString().slice(0, 10);
-      const nextDays = Array.from({ length: 365 }, (_, index) => ({
-        date: new Date(Date.parse(tomorrow) - (364 - index) * 86400000).toISOString().slice(0, 10),
-        value: 1,
-      }));
-      await tab.route('**/api/contributions', route =>
-        route.fulfill({ json: { data: nextDays, archived: false } }),
-      );
-      await tab.clock.setSystemTime(new Date(`${tomorrow}T00:00:00Z`));
       await tab.clock.fastForward(61000);
       await graph.getByText(/Last fetched/).waitFor();
+      assert.deepEqual(apiRequests, []);
       assert.deepEqual(errors, []);
       await tab.close();
     }
@@ -213,7 +211,7 @@ test('robots and the sitemap expose canonical pages and actual image assets', as
   assert.equal(new Set(locations).size, locations.length);
   assert.ok(xml.includes('<loc>https://bitz.is-a.dev/</loc>'));
   assert.ok(xml.includes('<loc>https://bitz.is-a.dev/gallery/test-0.jpg</loc>'));
-  assert.ok(xml.includes(`<image:loc>${original}</image:loc>`));
+  assert.ok(xml.includes(`<image:loc>https://bitz.is-a.dev${original}</image:loc>`));
 });
 
 test('homepage social metadata, structured data and sitemap share the portrait', async () => {
@@ -258,8 +256,7 @@ test('active notifications appear in the archive and the public feed', async () 
   assert.match(html, /aria-label="Notifications"[^>]*href="\/notifications"/);
   assert.match(html, /id="new-post"/);
   assert.doesNotMatch(html, /(?:Inactive|Expired) test notice/);
-  const response = await fetch(site + '/api/notifications');
-  assert.equal(response.status, 200);
-  const data = await response.json();
-  assert.deepEqual(data.notifications.map(notice => notice.id), ['new-post']);
+  assert.equal((await fetch(site + '/api/notifications')).status, 404);
+  const home = await page('/');
+  assert.ok(home.includes('New post'), 'the shared layout embeds the build-time notification');
 });

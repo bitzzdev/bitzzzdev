@@ -11,6 +11,7 @@ export interface GalleryImage {
   tags: string[];
   date: string;
   featured?: boolean;
+  variants?: { url: string; width: number }[];
   width?: number;
   height?: number;
   order?: number; // for manual ordering within tag/category

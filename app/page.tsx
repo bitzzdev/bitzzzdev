@@ -1,3 +1,4 @@
+import { nowMs } from "@/lib/repos";
 import { HOME_PORTRAIT, shareImage } from "@/lib/share";
 
 import { galleryPath } from "@/lib/gallery-path";
@@ -256,8 +257,6 @@ const schemaGraph = {
   "@graph": [personJsonLd, brandJsonLd, websiteJsonLd, profilePageJsonLd]
 };
 
-export const revalidate = 3600;
-
 export const metadata: Metadata = {
   title: { absolute: homeTitle },
   description: homeDescription,
@@ -369,6 +368,9 @@ export default async function Home() {
                   <Link key={image.filename} href={galleryPath(image.filename)} className="am-gallery-item">
                     <GalleryImage
                       src={dnsUrl(image.url) || `/gallery/${image.filename}`}
+                      variants={image.variants}
+                      width={image.width}
+                      height={image.height}
                       alt={image.title}
                       placement="home"
                     />
@@ -577,7 +579,7 @@ export default async function Home() {
           </div>
         </section>
 
-        <ContributionGraph {...contributionData} />
+        <ContributionGraph {...contributionData} fetchedAt={nowMs()} />
 
 
         {/* Contact transmission terminal */}

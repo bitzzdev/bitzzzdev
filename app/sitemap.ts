@@ -4,8 +4,6 @@ import type { MetadataRoute } from "next";
 import { dnsUrl, getGalleryImages, getWritingPosts } from "@/lib/content";
 
 const site = "https://bitz.is-a.dev";
-export const revalidate = 3600;
-
 function modified(value: string) {
   const date = new Date(value);
   return Number.isFinite(date.getTime()) && date.getTime() <= Date.now()

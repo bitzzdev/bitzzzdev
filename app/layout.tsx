@@ -1,6 +1,5 @@
 import NotificationToasts from "@/components/NotificationToasts";
-import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
+import { getNotifications } from "@/lib/notifications";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
@@ -101,7 +100,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
@@ -116,9 +115,7 @@ export default function RootLayout({
         />
       </head>
       <body>
-        <NotificationToasts>{children}</NotificationToasts>
-        <Analytics />
-        <SpeedInsights />
+        <NotificationToasts notices={(await getNotifications()) ?? []}>{children}</NotificationToasts>
       </body>
     </html>
   );

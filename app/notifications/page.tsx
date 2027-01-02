@@ -8,9 +8,6 @@ const title = "Notifications";
 const description = "Latest posts, availability and profile updates from Dev Borah.";
 const previews = shareImage("/notifications", title);
 
-// Refresh the build-backed archive so expiration dates still take effect.
-export const revalidate = 60;
-
 export const metadata: Metadata = {
   title,
   description,

@@ -37,7 +37,7 @@ function daily(days: ContributionDay[], archived: boolean) {
 async function getPublicCalendar(today: string): Promise<ContributionDay[]> {
   const response = await fetch(
     `https://github.com/users/${GITHUB_USERNAME}/contributions?date=${today}`,
-    { signal: AbortSignal.timeout(5000), next: { revalidate: 3600 } },
+    { signal: AbortSignal.timeout(5000) },
   );
   if (!response.ok) throw new Error("Public contribution calendar unavailable");
 
@@ -96,7 +96,6 @@ export async function getContributionGraphData() {
           variables: { login: GITHUB_USERNAME, from, to },
         }),
         signal: AbortSignal.timeout(5000),
-        next: { revalidate: 3600 },
       });
       if (!res.ok) throw new Error();
       const json = await res.json();

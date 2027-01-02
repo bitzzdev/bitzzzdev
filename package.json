@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "node scripts/fetch-content.mjs && node scripts/generate-link-previews.mjs && next build",
     "previews": "node scripts/link-previews.mjs",
-    "start": "next start",
+    "start": "node scripts/serve-export.mjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"
   },
@@ -36,7 +36,8 @@
     "remark-gfm": "^4.0.1",
     "simple-git": "^4.1.0",
     "speakeasy": "^2.0.0",
-    "three": "^0.185.1"
+    "three": "^0.185.1",
+    "sharp": "0.35.5"
   },
   "devDependencies": {
     "@types/node": "^22",

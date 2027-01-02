@@ -1,6 +1,4 @@
-import { getImageProps } from 'next/image';
-import { canOptimizeGalleryImage } from '@/lib/gallery-images';
-
+/* eslint-disable @next/next/no-img-element -- srcset contains prebuilt WebP files. */
 const sizes = {
   home: 'auto, (max-width: 360px) 100vw, (max-width: 520px) 50vw, (max-width: 768px) 33vw, 250px',
   grid: 'auto, (max-width: 631px) 100vw, (max-width: 975px) 50vw, (max-width: 1200px) 33vw, (max-width: 1223px) 50vw, (max-width: 1519px) 33vw, 350px',
@@ -12,42 +10,30 @@ interface GalleryImageProps {
   alt: string;
   placement: keyof typeof sizes;
   className?: string;
+  variants?: { url: string; width: number }[];
   width?: number;
   height?: number;
 }
 
 export default function GalleryImage({
-  src, alt, placement, className, width, height,
+  src, alt, placement, className, width, height, variants,
 }: GalleryImageProps) {
   const detail = placement === 'detail';
-  const hasDimensions = width && height && width > 0 && height > 0;
-  const options = {
-    src,
-    alt,
-    className,
-    sizes: sizes[placement],
-    loading: detail ? 'eager' : 'lazy',
-    // Next needs dimensions to generate srcset. Only render known dimensions.
-    width: hasDimensions ? width : 1,
-    height: hasDimensions ? height : 1,
-    unoptimized: !canOptimizeGalleryImage(src),
-  } as const;
-  const { props } = getImageProps({ ...options, quality: detail ? 72 : 55 });
-  const image = (
-    <img
-      {...props}
-      width={hasDimensions ? width : undefined}
-      height={hasDimensions ? height : undefined}
-    />
-  );
+  const smaller = variants?.filter(variant => variant.width <= 1024);
+  const candidates = detail ? variants : smaller?.length ? smaller : variants;
+  const srcSet = candidates?.map(variant => `${variant.url} ${variant.width}w`).join(', ');
 
-  if (!detail || options.unoptimized) return image;
-
-  const { props: mobile } = getImageProps({ ...options, quality: 60 });
   return (
-    <picture>
-      <source media="(max-width: 768px)" sizes={mobile.sizes} srcSet={mobile.srcSet} />
-      {image}
-    </picture>
+    <img
+      src={detail ? src : candidates?.at(0)?.url ?? src}
+      srcSet={srcSet}
+      sizes={srcSet ? sizes[placement] : undefined}
+      alt={alt}
+      className={className}
+      loading={detail ? 'eager' : 'lazy'}
+      decoding="async"
+      width={width}
+      height={height}
+    />
   );
 }

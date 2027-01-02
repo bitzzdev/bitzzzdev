@@ -174,7 +174,9 @@ For contract inquiries, open-source collaboration, or consulting:
 
 Edit [repos.json](https://github.com/bitzzdev/dns/blob/prod/repos.json) in the DNS repository to choose the repositories shown in Projects and set their descriptions. Rows follow the order in the file.
 
-`npm run build` clones the [DNS repository](https://github.com/bitzzdev/dns) at its `prod` branch by default. It copies gallery assets and snapshots gallery metadata and announcements into the portfolio. Writings use the DNS snapshot when present, then Substack, then the markdown in `content/writings/`. Set `DNS_REPO_BRANCH` to build from a different DNS branch.
+`npm run build` clones the [DNS repository](https://github.com/bitzzdev/dns) at its `prod` branch by default. It builds responsive WebP gallery assets, snapshots announcements and contribution counts, and exports the public site to `out/`. Counts and announcements update when the site is rebuilt.
+
+Vercel serves `out/` as static files. Run `npm start` to preview the export locally. The former admin, upload, and maintenance endpoints are retained in `server-only/` for reference. Writings use the DNS snapshot when present, then Substack, then the markdown in `content/writings/`. Set `DNS_REPO_BRANCH` to build from a different DNS branch.
 
 The build also generates the static Open Graph cards. Run `npm run previews` after the build to validate the public card routes.
 
