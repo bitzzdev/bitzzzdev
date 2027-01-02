@@ -50,6 +50,8 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
       - name: Build and check gallery, projects and contribution rendering
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
         run: node --test scripts/gallery-smoke.mjs
       - name: Save contribution graph screenshots
         if: always()
