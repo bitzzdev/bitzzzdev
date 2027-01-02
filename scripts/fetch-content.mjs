@@ -85,15 +85,15 @@ async function fetchSubstackPost(slug) {
   return { title, content, description, date };
 }
 
-function cloneDnsRepo(destination) {
+function cloneDnsRepo(destination, revision = DNS_REPO_BRANCH) {
   const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
   // The repository is public. Use authenticated retry if its visibility changes.
-  const args = ['clone', '--quiet', '--depth', '1', '--branch', DNS_REPO_BRANCH, DNS_REPO, destination];
+  const args = ['clone', '--quiet', '--depth', '1', '--branch', revision, DNS_REPO, destination];
   const options = { stdio: 'ignore', timeout: 120000 };
   try {
     execFileSync('git', args, options);
   } catch {
-    if (!token) throw new Error(`Unable to clone bitzzdev/dns (${DNS_REPO_BRANCH})`);
+    if (!token) throw new Error(`Unable to clone bitzzdev/dns (${revision})`);
     try {
       execFileSync('git', args, {
         ...options,
@@ -105,11 +105,11 @@ function cloneDnsRepo(destination) {
         },
       });
     } catch {
-      throw new Error(`Unable to clone bitzzdev/dns (${DNS_REPO_BRANCH}) with configured credentials`);
+      throw new Error(`Unable to clone bitzzdev/dns (${revision}) with configured credentials`);
     }
   }
   const sha = execFileSync('git', ['-C', destination, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-  console.log(`Cloned bitzzdev/dns ${DNS_REPO_BRANCH} at ${sha}`);
+  console.log(`Cloned bitzzdev/dns ${revision} at ${sha}`);
 }
 
 function installPortfolioAssets(checkout) {
@@ -117,18 +117,14 @@ function installPortfolioAssets(checkout) {
   const ref = process.env.DNS_PORTFOLIO_ASSETS_REF;
   if (ref || !fs.existsSync(source)) {
     // Pin the initial migration until the asset bundle reaches the DNS prod branch.
-    const revision = ref || '92f62faeea210c0fb784604e0fd4cb5f9870e424';
-    if (!fs.existsSync(path.join(checkout, '.git'))) {
-      execFileSync('git', ['init', '--quiet', checkout], { stdio: 'ignore' });
+    const revision = ref || 'portfolio-assets-v1';
+    const assets = fs.mkdtempSync(path.join(os.tmpdir(), 'bitz-dns-asset-source-'));
+    try {
+      cloneDnsRepo(assets, revision);
+      fs.cpSync(path.join(assets, 'public', 'portfolio'), source, { recursive: true });
+    } finally {
+      fs.rmSync(assets, { recursive: true, force: true });
     }
-    execFileSync('git', ['-C', checkout, 'fetch', '--quiet', '--depth', '1', DNS_REPO, revision], {
-      stdio: 'ignore',
-      timeout: 120000,
-    });
-    const archive = execFileSync('git', ['-C', checkout, 'archive', 'FETCH_HEAD', 'public/portfolio'], {
-      maxBuffer: 64 * 1024 * 1024,
-    });
-    execFileSync('tar', ['-xf', '-', '-C', checkout], { input: archive });
   }
   fs.cpSync(source, path.join(process.cwd(), 'public'), { recursive: true });
   console.log('Installed portfolio asset sources from bitzzdev/dns');
